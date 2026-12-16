@@ -24,7 +24,14 @@
 | 索引 | 一条文档是什么 | 主要给谁用 |
 |---|---|---|
 | `xw_run` | 一次 03 分析批次 | 找当前批次、核查日期、是否扩搜 |
-| `xw_event` | 一个事件的主档和总体摘要原料 | 总体摘要、事件检索 |
+| `xw_event` | 一个事件的主档和总体摘要原料 | 总体摘要、事件检索、事件列表、详情概要 |
+| `xw_stage_item` | 六阶段弹层中的一条时间线节点 | 点击阶段卡片后的弹层 |
+| `xw_overview_node` | 详情概要关系图中的一张卡片 | 详情概要关系图 |
+| `xw_alert` | 一条重点预警或跟踪节点 | 详情概要底部预警 |
+| `xw_panorama_node` | 全景视图中的一个节点 | 详情全景视图、群体视图 |
+| `xw_panorama_edge` | 全景视图中的一条流向边 | 详情全景视图 |
+| `xw_panorama_group` | 群体视图中的一个图例分组 | 详情群体视图 |
+| `xw_element_item` | 要素关系清单中的一行 | 详情要素关系清单 |
 | `xw_evidence` | 一条素材或一条报告引用 | 清单证据链接、摘要引用 |
 | `xw_sankey_node` | 桑基图节点：阶段节点或事件节点 | 桑基图 |
 | `xw_sankey_edge` | 桑基图承接边 | 桑基图 |
@@ -62,6 +69,8 @@
 
 ### 2. `xw_event`
 
+事件列表页字段已确认，见 `文档\ES表字段设计.md` 第 1 步。列表展示用 `display_title`、`direction_tags`、`event_level`、`list_date` 和嵌套字段 `stage_cards`。点击阶段卡片后的弹层不写入本索引，见同文档第 2 步 `xw_stage_item`。详情概要头和六阶段长文见同文档第 3 步，字段包括 `overview_headline`、`stage_overviews` 等。
+
 总体摘要不要只存一整段 Markdown。04 要按阶段、方向、抓手聚合，所以摘要原料拆开存。
 
 | 字段 | 类型 | 04 用途 |
@@ -83,7 +92,35 @@
 
 `stage_summaries.stage` 取值：热点、源头、法案、承接、境外影响、国内影响。
 
-### 3. `xw_evidence`
+### 3. `xw_stage_item`
+
+六阶段卡片弹层字段已确认，见 `文档\ES表字段设计.md` 第 2 步。一条文档是弹层中的一条时间线节点，按 `event_id + stage_code + is_current` 查询。
+
+### 4. `xw_overview_node`
+
+详情概要关系图字段已确认，见 `文档\ES表字段设计.md` 第 3 步。一条文档是五列看板中的一张卡片，按 `event_id + is_current` 查询。
+
+### 5. `xw_alert`
+
+详情概要预警字段已确认，见 `文档\ES表字段设计.md` 第 3 步。一条文档是一条重点预警或跟踪节点，按 `event_id + is_current` 查询。
+
+### 6. `xw_panorama_node`
+
+全景视图节点字段已确认，见 `文档\ES表字段设计.md` 第 4 步。一条文档是图上的一个节点，按 `event_id + is_current` 查询。群体视图使用节点上的 `group_code`、`in_group`、`is_backbone`。
+
+### 7. `xw_panorama_edge`
+
+全景视图边字段已确认，见 `文档\ES表字段设计.md` 第 4 步。一条文档是图上的一条流向，按 `event_id + is_current` 查询。
+
+### 8. `xw_panorama_group`
+
+群体视图分组字段已确认，见 `文档\ES表字段设计.md` 第 4 步。一条文档是一个图例分组，按 `event_id + is_current` 查询。
+
+### 9. `xw_element_item`
+
+要素关系清单字段已确认，见 `文档\ES表字段设计.md` 第 5 步。一条文档是清单中的一行，按 `event_id + is_current` 查询，方向筛选使用 `direction_tags`。
+
+### 10. `xw_evidence`
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -100,7 +137,7 @@
 | `entity_ids` | keyword | 涉及实体 |
 | `reliability` | keyword | 高 / 中 / 低，可空 |
 
-### 4. `xw_sankey_node`
+### 11. `xw_sankey_node`
 
 桑基图既要阶段，也要事件节点。当前交接 04 只有 6 个阶段节点，入库时至少先落这 6 个；事件节点可从六阶段「发生了什么」补。
 
@@ -117,7 +154,7 @@
 | `evidence_ids` | keyword | `M001` |
 | `evidence_urls` | keyword | 证据链接 |
 
-### 5. `xw_sankey_edge`
+### 12. `xw_sankey_edge`
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -133,7 +170,7 @@
 | `draw_note` | text | 作图说明，如「不标注起草」 |
 | `graph_visible` | boolean | 无法确认的边默认 `false` |
 
-### 6. `xw_entity`
+### 13. `xw_entity`
 
 组织人员清单直接读这个索引。
 
@@ -157,7 +194,7 @@
 | `evidence_urls` | keyword | 证据链接 |
 | `roster_gap_reason` | text | 未入名录原因 |
 
-### 7. `xw_relation`
+### 14. `xw_relation`
 
 关系图直接读这个索引。节点用 `xw_entity`，边用本索引。
 
@@ -199,7 +236,7 @@
 }
 ```
 
-### 8. `xw_direction`
+### 15. `xw_direction`
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -215,7 +252,7 @@
 | `evidence_status` | text | 证据状态 |
 | `stages` | keyword | 对应阶段 |
 
-### 9. `xw_handle`
+### 16. `xw_handle`
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -236,7 +273,7 @@
 | `next_handles` | text | 后续抓手 |
 | `status` | keyword | 未启动 / 调查中 / 部分确认 / 已确认 / 无法核实 |
 
-### 10. `xw_pending`
+### 17. `xw_pending`
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
