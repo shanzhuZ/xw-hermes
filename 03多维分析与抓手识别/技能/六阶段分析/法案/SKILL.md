@@ -1,7 +1,7 @@
 ---
 name: 六阶段法案
 description: "追踪听证会、法案文本、委员会程序和行政规则。"
-version: 1.1.0
+version: 1.2.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -21,7 +21,7 @@ metadata:
 - 本案直接行动、历史对照案例、未来情景，三类材料分开写。
 - 禁止编造链接、页码、票数、金额和人物职务。找不到就写「无法确认」。
 - 本阶段不写数据库。
-- 若素材目录中有 `事件.json`、`实体.json`、`方向.json`、`素材.json`，只根据这批素材分析，不另行网上扩搜。
+- 扩搜按 D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\扩搜规则.md 执行。用户未禁止时，先用 02 素材，再按额度补缺口；用户明确要求不扩搜时，不得搜索。先读步骤0的扩搜开关，以及扩搜记录中的已用次数；额度用完立即停止。
 
 ## 输入
 
@@ -35,7 +35,11 @@ metadata:
 
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\六阶段分析\references\阶段写法.md` 的「法案」一节
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\抓手分析\references\抓手框架.md` 的「与六阶段的对应」
+- `D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\扩搜规则.md`
 - 上一阶段结果：`D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}\六阶段\源头.md`
+- 扩搜开启时再读 `D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}\步骤0.md` 和 `扩搜记录.md`
+
+扩搜开启时，本阶段最多搜索 2 次。前面阶段已经搜过的缺口不得再搜。
 
 ## 任务
 
