@@ -1,0 +1,13 @@
+---
+description: 03 相关文件必须以 03多维分析与抓手识别 为源，hermes-home 只保留同步副本
+alwaysApply: true
+---
+
+# 03 文件先落项目目录
+
+`03多维分析与抓手识别` 是第 03 阶段的源目录。`hermes-home` 只放这一套 Hermes 的运行副本。
+
+- 要在 `hermes-home` 新增或修改 03 相关技能、脚本、说明时，必须先在 `03多维分析与抓手识别` 下写好对应源文件。
+- 然后执行 `03多维分析与抓手识别\项目配置\应用配置.ps1`，再同步到 `hermes-home`。
+- 产出质检技能和脚本的源路径是 `03多维分析与抓手识别\技能\xw\xw-03-output-qa\`，不要只改 `hermes-home\skills\xw\xw-03-output-qa\`。
+- 不要只在 `hermes-home` 里新建 03 技能、脚本或校验文件。

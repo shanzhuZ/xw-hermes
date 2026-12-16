@@ -1,0 +1,10 @@
+# 本文件是项目侧的模型配置源。
+# 执行 应用配置.ps1 后，会写入 hermes-home\config.yaml，不改其他 Hermes 环境。
+# 当前使用 DeepSeek 官方 API 的 V4 Flash。密钥只写在这一套 hermes-home\.env。
+
+provider: deepseek
+model: deepseek-v4-flash
+base_url: https://api.deepseek.com/v1
+api_mode: chat_completions
+# 官方接口从 DEEPSEEK_API_KEY 读取密钥，这里留空。
+api_key:

@@ -1,0 +1,12 @@
+# 本文件是项目侧的技能同步配置。
+# 会同步 技能 目录下的全部技能包到 hermes-home\skills：
+# - 技能\多维分析与抓手识别
+# - 技能\六阶段分析（含六个分阶段技能）
+# - 技能\九方向分析
+# - 技能\抓手分析（含主体角色归集、关系抽取、关系核验、调查卡）
+# - 技能\xw\xw-03-output-qa（产出质检技能和 scripts\verify_output.py）
+# 只覆盖同名项目技能，不删除 Hermes 自带技能。
+# 以后要在 hermes-home 新增 03 相关文件，必须先在本目录写好源文件，再同步。
+
+源目录: D:/AiProject/xw-hemres/03多维分析与抓手识别/技能
+目标目录: D:/AiProject/xw-hemres/hermes-home/skills

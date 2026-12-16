@@ -1,0 +1,14 @@
+# Hermes 运行副本和上游源码由安装脚本生成，不入库。
+hermes-home/
+hermes-agent/
+
+# 本地密钥和误生成目录
+.env
+**/.env
+vmr --version/
+
+# 缓存与编辑器
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store
