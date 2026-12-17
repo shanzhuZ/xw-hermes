@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "item_id": { "type": "keyword" },
+      "event_id": { "type": "keyword" },
+      "run_id": { "type": "keyword" },
+      "is_current": { "type": "boolean" },
+      "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "stage_code": { "type": "keyword" },
+      "stage_name": { "type": "keyword" },
+      "sort_no": { "type": "integer" },
+      "item_time": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "subject_name": { "type": "keyword" },
+      "subject_role": { "type": "keyword" },
+      "topic": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "content": { "type": "text" },
+      "keywords": { "type": "keyword" },
+      "game_line": { "type": "keyword" },
+      "tech_target": { "type": "text" },
+      "item_tags": { "type": "keyword" },
+      "evidence_ids": { "type": "keyword" },
+      "claim_type": { "type": "keyword" }
+    }
+  }
+}

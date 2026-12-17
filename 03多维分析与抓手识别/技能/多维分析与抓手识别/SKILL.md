@@ -1,19 +1,19 @@
 ---
 name: 多维分析与抓手识别
-description: "03总入口。确认事件后，依次调用六阶段分析、九方向分析、抓手分析，再写专题研判报告和交接04材料。暂不入库。"
-version: 1.2.0
+description: "03总入口。确认事件后，依次调用六阶段分析、九方向分析、抓手分析，再写专题研判报告和交接04材料。质检通过后入库事件表和弹层表。"
+version: 1.5.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
     tags: [xw, 03, 六阶段, 抓手]
-    related_skills: [六阶段分析, 九方向分析, 抓手分析]
+    related_skills: [六阶段分析, 九方向分析, 抓手分析, xw-03-output-qa]
 ---
 
 # 03 · 多维分析与抓手识别
 
-**任务**：围绕一个具体事件，完成六阶段分析、九方向分析、抓手识别，并写出专题研判报告。本阶段暂不入库，结果写成文件。
+**任务**：围绕一个具体事件，完成六阶段分析、九方向分析、抓手识别，并写出专题研判报告。步骤 5 完成后先质检；质检通过后，根据本轮模型获取并确认的信息写出 `入库.json`，再写入 Elasticsearch。入库脚本不读取旧展示 JSON，也不解析分析稿。
 
 本技能是总入口。具体分析分别交给下面的技能，不在本文件里把全部细则再写一遍：
 
@@ -22,7 +22,7 @@ metadata:
 - 抓手：技能「抓手分析」
 - 产出质检：技能「xw-03-output-qa」
 
-启动后先阅读 `references/流程.md` 和 `references/扩搜规则.md`。写报告时阅读 `references/报告模板.md`。
+启动后先阅读 `references/流程.md` 和 `references/扩搜规则.md`。写报告时阅读 `references/报告模板.md`。入库前阅读 `references/入库载荷.md`。
 
 参考成稿：`D:\AiProject\xw-hemres\需求文档\AI_OVERWATCH_分析报告.docx`。
 
@@ -35,7 +35,8 @@ metadata:
 - 行政规则和立法倡议分开写。委员会推进不是全院通过。提案人公开宣布纳入，不等于已经成法。
 - 本案直接行动、历史对照案例、未来情景，三类材料分开写。
 - 禁止编造链接、页码、票数、金额和人物职务。找不到就写「无法确认」。
-- 本阶段不写数据库。
+- 步骤 0 到步骤 5 只写文件，不写数据库。禁止在六阶段、九方向、抓手、报告或交接过程中入库。
+- 只有步骤 6 质检结果为 PASS 后，才执行步骤 7 入库。质检 FAIL 时先改文件并重跑质检，不得入库。
 - 扩搜按 `references/扩搜规则.md` 执行。用户未禁止时，先用 02 素材，再按额度补缺口；用户明确要求不扩搜时，不得搜索。
 
 - 每步以「步骤X：…」呈现，不可跳步。
@@ -50,8 +51,10 @@ metadata:
 | 3 | 执行技能「抓手分析」 | `抓手分析.md`、`抓手\`、`抓手\专项匹配.md`、`调查卡\` |
 | 4 | 按参考报告体例写成专题研判 | `专题研判报告.md` |
 | 5 | 写出给 04 使用的交接材料 | `交接04.md` |
+| 6 | 执行技能「xw-03-output-qa」 | 质检结果必须为 PASS |
+| 7 | 根据本轮信息写出 `入库.json`，再入库事件表和弹层表 | `入库.json`、Elasticsearch `xw_event_hermes`、`xw_stage_item` |
 
-扩搜开启时，步骤 0 到步骤 3 还要维护 `扩搜记录.md`。步骤 4、步骤 5 不再新搜。
+扩搜开启时，步骤 0 到步骤 3 还要维护 `扩搜记录.md`。步骤 4、步骤 5、步骤 6、步骤 7 不再新搜。
 
 输出目录固定为：
 
@@ -103,3 +106,37 @@ metadata:
 - 待核实关系和其他待核查问题：单独列出，标明不得进入关系图
 - 未入名录但素材已出现的主体
 - 本报告路径
+
+## 步骤 6
+
+步骤 5 写完后，加载并执行技能「xw-03-output-qa」。从仓库根目录运行源脚本：
+
+```text
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-output-qa\scripts\verify_output.py" "D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}" "D:\AiProject\xw-hemres\03多维分析与抓手识别\素材\{事件简称}"
+```
+
+脚本打印 `RESULT: PASS` 才能进入步骤 7。出现 `RESULT: FAIL` 时，按报错回到对应文件修改，再重跑本步骤。本步骤不入库。
+
+## 步骤 7
+
+只在步骤 6 质检 PASS 后执行。本步骤不再新搜，也不改分析结论。
+
+先阅读 `references/入库载荷.md` 和 `入库脚本\入库载荷说明.md`。根据本轮模型已经获取并确认的信息，新写：
+
+`D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}\入库.json`
+
+这份文件必须覆盖本轮事件展示字段、六张 `stage_cards`、六条 `stage_overviews` 和全部 `stage_items`。禁止复用上一轮 `入库.json`，禁止读取旧展示 JSON，禁止让入库脚本去解析 Markdown 分析稿。没有正式值的字段保持空，不编造。
+
+然后执行：
+
+```text
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_event_hermes\xw_event_hermes.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_event_hermes\xw_event_hermes.py" get {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" list {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" get {事件简称} hotspot
+```
+
+事件表 `ingest` 会在索引不存在时先建表，并生成本轮新的 `run_id`。写入成功后必须再跑 `get`，确认读到的是当前批次，且 `stage_cards`、`stage_overviews` 都是 6 条。事件表成功后，再入弹层表。弹层按本轮 `stage_items` 写入，S.4456 这类法案节点不得写入热点弹层。弹层 `list` 要看到六个阶段都有节点；再 `get` 热点，确认节点按时间排列。入库失败时不得改 `is_current`，也不得把失败写成已完成。
+
+`direction_tags`、`event_level`、`star_score`、`star_chart_count` 没有正式值时保持空。弹层的 `keywords`、`game_line`、`tech_target` 没有正式词典时也保持空，不编造。完成汇报里写明：质检结果、是否已入库、`run_id`、弹层各阶段节点数。

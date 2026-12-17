@@ -1,0 +1,94 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "event_id": { "type": "keyword" },
+      "run_id": { "type": "keyword" },
+      "is_current": { "type": "boolean" },
+      "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "display_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "event_name": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "direction_tags": { "type": "keyword" },
+      "event_level": { "type": "integer" },
+      "list_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "time_start": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "time_end": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "overview_headline": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "overview_subhead": { "type": "text" },
+      "stage_status": { "type": "keyword" },
+      "risk_level": { "type": "keyword" },
+      "china_impact_scope": { "type": "keyword" },
+      "time_range_text": { "type": "keyword" },
+      "star_score": { "type": "integer" },
+      "star_chart_count": { "type": "integer" },
+      "importance_level": { "type": "keyword" },
+      "involved_directions": { "type": "keyword" },
+      "topic_types": { "type": "keyword" },
+      "core_claim": { "type": "text" },
+      "china_related_targets": { "type": "keyword" },
+      "direction_count": { "type": "integer" },
+      "handle_count": { "type": "integer" },
+      "verified_relation_count": { "type": "integer" },
+      "pending_relation_count": { "type": "integer" },
+      "report_text": { "type": "text" },
+      "summary_text": { "type": "text" },
+      "stage_cards": {
+        "type": "nested",
+        "properties": {
+          "stage_code": { "type": "keyword" },
+          "stage_name": { "type": "keyword" },
+          "card_title": {
+            "type": "text",
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+          },
+          "actor_tags": { "type": "keyword" },
+          "card_summary": { "type": "text" },
+          "category_tags": { "type": "keyword" },
+          "card_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+          "evidence_ids": { "type": "keyword" }
+        }
+      },
+      "stage_overviews": {
+        "type": "nested",
+        "properties": {
+          "stage_code": { "type": "keyword" },
+          "stage_name": { "type": "keyword" },
+          "overview_text": { "type": "text" },
+          "claim_type": { "type": "keyword" },
+          "evidence_ids": { "type": "keyword" }
+        }
+      },
+      "stage_summaries": {
+        "type": "nested",
+        "properties": {
+          "stage": { "type": "keyword" },
+          "what_happened": { "type": "text" },
+          "actors_actions": { "type": "text" },
+          "handoff": { "type": "text" },
+          "handles": { "type": "text" },
+          "stage_output": { "type": "text" }
+        }
+      },
+      "six_results": {
+        "type": "nested",
+        "properties": {
+          "result_type": { "type": "keyword" },
+          "summary": { "type": "text" }
+        }
+      }
+    }
+  }
+}

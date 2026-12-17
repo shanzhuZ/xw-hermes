@@ -1,0 +1,122 @@
+{
+  "run_id": "AI_OVERWATCH_20261210_01",
+  "display_title": "AI OVERWATCH法案推进与对华算力封锁风险",
+  "direction_tags": [],
+  "event_level": null,
+  "overview_headline": "条款进入NDAA，尚未正式成法",
+  "overview_subhead": "2027财年国防授权法案 Overwatch 条款",
+  "stage_status": "条款进入NDAA、尚未正式成法",
+  "risk_level": "高",
+  "china_impact_scope": "高端算力与AI芯片",
+  "time_range_text": "2025-12-18 H.R.6875 / 2026-12-08 进入NDAA",
+  "star_score": null,
+  "star_chart_count": null,
+  "importance_level": "高",
+  "involved_directions": [],
+  "stage_cards": [
+    {
+      "stage_code": "hotspot",
+      "stage_name": "热点",
+      "card_title": "班克斯宣布 Overwatch 条款进入 2027 财年 NDAA",
+      "actor_tags": ["班克斯", "参议院"],
+      "card_summary": "2026-12-08，班克斯办公室宣布 Overwatch 条款进入 2027 财年 NDAA。该宣布属于提案人公开表态，不是已经成法。",
+      "category_tags": [],
+      "card_date": "2026-12-08",
+      "evidence_ids": ["M003"]
+    },
+    {
+      "stage_code": "source",
+      "stage_name": "源头",
+      "card_title": "American Compass 发布报告，主张限制对华先进 AI 芯片",
+      "actor_tags": ["American Compass", "智库"],
+      "card_summary": "2025-10-27，American Compass 发布《Stop Selling the Rope》，主张停止对华出售先进 AI 芯片及制造设备。该报告是现有素材中最早的议题论述来源。",
+      "category_tags": [],
+      "card_date": "2025-10-27",
+      "evidence_ids": ["M004"]
+    },
+    {
+      "stage_code": "bill",
+      "stage_name": "法案",
+      "card_title": "众议院外交委员会推进修正后的 H.R.6875",
+      "actor_tags": ["众议院外交委员会", "委员会"],
+      "card_summary": "2026-01-21，众议院外交委员会推进修正后的 H.R.6875。替代修正案拟新增第 1758A 节，委员会程序不等于全院通过。",
+      "category_tags": [],
+      "card_date": "2026-01-21",
+      "evidence_ids": ["M009", "M014"]
+    },
+    {
+      "stage_code": "handoff",
+      "stage_name": "承接",
+      "card_title": "Exiger 获 CBP 合同并公开支持 AI OVERWATCH",
+      "actor_tags": ["Exiger", "企业"],
+      "card_summary": "Exiger 公告获 CBP 合同，并公开支持 AI OVERWATCH。合同与支持声明目前均为公司自述，不是官方采购记录。",
+      "category_tags": [],
+      "card_date": "2026-01-08",
+      "evidence_ids": ["M017", "M018"]
+    },
+    {
+      "stage_code": "overseas",
+      "stage_name": "境外",
+      "card_title": "ITI 致函要求从 NDAA 移除相关提案，Anthropic 退出 ITI",
+      "actor_tags": ["ITI", "行业协会"],
+      "card_summary": "报道称 ITI 致函要求从 NDAA 移除相关提案，Anthropic 退出 ITI。该条目前为单一媒体报道，详情中保留待核实。",
+      "category_tags": [],
+      "card_date": "2026-09-08",
+      "evidence_ids": ["M021"]
+    },
+    {
+      "stage_code": "domestic",
+      "stage_name": "国内",
+      "card_title": "国内研究者观点及 DeepSeek V3 报告被引用",
+      "actor_tags": ["林俊旸", "唐杰", "姚顺雨", "研究者"],
+      "card_summary": "博明证词引用林俊旸、唐杰、姚顺雨的公开观点。DeepSeek V3 报告及对华特别委员会调查材料进入国内影响分析。",
+      "category_tags": [],
+      "card_date": "2026-01-14",
+      "evidence_ids": ["M012", "M026", "M027"]
+    }
+  ],
+  "stage_overviews": [
+    {
+      "stage_code": "hotspot",
+      "stage_name": "热点",
+      "overview_text": "马斯特提出 H.R.6875，委员会推进修正案，班克斯提出 S.4456，随后宣布条款进入 NDAA；该宣布尚未成法。",
+      "claim_type": "事实",
+      "evidence_ids": ["M001", "M009", "M015", "M003"]
+    },
+    {
+      "stage_code": "source",
+      "stage_name": "源头",
+      "overview_text": "American Compass 报告构成更早论述来源；证人涉华任职与历史投资披露进入源头核查。",
+      "claim_type": "事实",
+      "evidence_ids": ["M004", "M005", "M006", "M007", "M008", "M013"]
+    },
+    {
+      "stage_code": "bill",
+      "stage_name": "法案",
+      "overview_text": "两场听证、替代修正案、许可条件与国会审查窗口构成法案阶段主线。",
+      "claim_type": "事实",
+      "evidence_ids": ["M011", "M014", "M015", "M029"]
+    },
+    {
+      "stage_code": "handoff",
+      "stage_name": "承接",
+      "overview_text": "支持组织名单、Exiger 合同与公开支持、凯雷投资进入承接核查。",
+      "claim_type": "事实",
+      "evidence_ids": ["M009", "M017", "M018", "M019", "M020"]
+    },
+    {
+      "stage_code": "overseas",
+      "stage_name": "境外",
+      "overview_text": "ITI、Anthropic 与三协会联名异议构成境外行业行动。ITI 相关报道目前待核实。",
+      "claim_type": "无法确认",
+      "evidence_ids": ["M021", "M022"]
+    },
+    {
+      "stage_code": "domestic",
+      "stage_name": "国内",
+      "overview_text": "证词引用国内研究者观点，DeepSeek V3 报告和委员会调查材料进入国内影响分析。",
+      "claim_type": "事实",
+      "evidence_ids": ["M012", "M026", "M027", "M028"]
+    }
+  ]
+}

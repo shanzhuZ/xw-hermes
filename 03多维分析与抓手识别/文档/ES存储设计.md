@@ -1,13 +1,13 @@
 # 03 成果 Elasticsearch 存储设计
 
-本文只定存储方案，不启入库。字段按 04 四个 Agent 的读取需要来设计：
+本文定存储方案。事件表 `xw_event_hermes` 由 `入库脚本\xw_event_hermes` 写入，弹层表 `xw_stage_item` 由 `入库脚本\xw_stage_item` 写入，其他索引后续再入库。字段按 04 四个 Agent 的读取需要来设计：
 
 - 桑基图生成：阶段、事件节点、有证据支持的承接关系
 - 组织人员清单：组织、人员、事件角色、公开行为、所属阶段、证据链接
 - 关系图生成：已核验实体关系、关系类型、证据状态
 - 总体摘要生成：聚合六阶段、九方向、抓手分析及上述三类成果
 
-03 分析过程仍先写 `输出\{事件简称}\`。入库脚本再把结构化结果写入 ES。Markdown 全文可以另存，但不能作为 04 画图的唯一来源。
+总入口在交接 04 且质检 PASS 后，根据本轮模型获取并确认的信息写出 `输出\{事件简称}\入库.json`，再调用入库脚本把事件表和弹层表写入 ES。入库脚本不读取旧展示 JSON，也不解析 Markdown 分析稿。Markdown 全文可以另存，但不能作为入库来源，也不能作为 04 画图的唯一来源。
 
 ## 一、存储原则
 
@@ -24,7 +24,7 @@
 | 索引 | 一条文档是什么 | 主要给谁用 |
 |---|---|---|
 | `xw_run` | 一次 03 分析批次 | 找当前批次、核查日期、是否扩搜 |
-| `xw_event` | 一个事件的主档和总体摘要原料 | 总体摘要、事件检索、事件列表、详情概要 |
+| `xw_event_hermes` | 一个事件的主档和总体摘要原料 | 总体摘要、事件检索、事件列表、详情概要 |
 | `xw_stage_item` | 六阶段弹层中的一条时间线节点 | 点击阶段卡片后的弹层 |
 | `xw_overview_node` | 详情概要关系图中的一张卡片 | 详情概要关系图 |
 | `xw_alert` | 一条重点预警或跟踪节点 | 详情概要底部预警 |
@@ -67,7 +67,7 @@
 | `handoff_path` | keyword | 交接 04 路径 |
 | `status` | keyword | `分析完成` / `已入库` / `入库失败` |
 
-### 2. `xw_event`
+### 2. `xw_event_hermes`
 
 事件列表页字段已确认，见 `文档\ES表字段设计.md` 第 1 步。列表展示用 `display_title`、`direction_tags`、`event_level`、`list_date` 和嵌套字段 `stage_cards`。点击阶段卡片后的弹层不写入本索引，见同文档第 2 步 `xw_stage_item`。详情概要头和六阶段长文见同文档第 3 步，字段包括 `overview_headline`、`stage_overviews` 等。
 
@@ -292,15 +292,16 @@
 | 桑基图生成 | `xw_sankey_node`、`xw_sankey_edge` | 当前批次；边默认 `graph_visible=true`，虚线边看 `line_style` |
 | 组织人员清单 | `xw_entity`、`xw_evidence` | 当前批次；清单含未入名录主体，但 `in_roster` 分开 |
 | 关系图生成 | `xw_entity`、`xw_relation` | 当前批次且 `graph_visible=true`；自述/表态保留标签 |
-| 总体摘要生成 | `xw_event`、`xw_direction`、`xw_handle`、`xw_pending`，并汇总前三类计数 | 当前批次 |
+| 总体摘要生成 | `xw_event_hermes`、`xw_direction`、`xw_handle`、`xw_pending`，并汇总前三类计数 | 当前批次 |
 
 ## 五、入库顺序
 
 1. 写 `xw_run`，`is_current=false`。
 2. 写入证据、实体、关系、桑基节点和边、方向、调查卡、待核查问题。
-3. 写 `xw_event`。
-4. 同一 `event_id` 的旧批次改成 `is_current=false`，新批次改成 `true`。
-5. 失败则整批不切换当前标记，避免 04 读到一半新一半旧。
+3. 写 `xw_event_hermes`。文档 `_id` 用 `{event_id}_{run_id}`。
+4. 写 `xw_stage_item`。文档 `_id` 用 `{event_id}_{run_id}_{item_id}`。
+5. 同一 `event_id` 的旧批次改成 `is_current=false`，新批次改成 `true`。
+6. 失败则整批不切换当前标记，避免 04 读到一半新一半旧。
 
 ## 六、先不要这样存
 

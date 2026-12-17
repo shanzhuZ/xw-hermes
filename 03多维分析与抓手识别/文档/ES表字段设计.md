@@ -14,13 +14,13 @@
 
 事件列表展示一个事件，以及该事件下六大阶段的标题、简介、标签等。
 
-列表页读取 `xw_event`，过滤 `is_current=true`。一条文档对应一个事件。六张阶段卡片作为 `stage_cards` 嵌在该文档中，列表页一次查出即可展示，不必再联查其他索引。
+列表页读取 `xw_event_hermes`，过滤 `is_current=true`。一条文档对应一个事件。六张阶段卡片作为 `stage_cards` 嵌在该文档中，列表页一次查出即可展示，不必再联查其他索引。
 
 ### 1. 读取口径
 
 | 项 | 约定 |
 |---|---|
-| 索引 | `xw_event` |
+| 索引 | `xw_event_hermes` |
 | 一条文档 | 一个事件的当前有效批次 |
 | 过滤 | `is_current=true` |
 | 排序 | `list_date` 倒序 |
@@ -48,7 +48,7 @@
 | 字段 | 类型 | 页面位置 | 当前 `AI_OVERWATCH` 取值 | 来源 |
 |---|---|---|---|---|
 | `event_id` | keyword | 内部主键，页面可不展示 | `AI_OVERWATCH` | 02 `事件简称` |
-| `display_title` | text + keyword | 大标题 | `AI OVERWATCH法案推进与对华算力封锁风险` | 展示名。03 目前没有该字段，先按列表页固化 |
+| `display_title` | text + keyword | 大标题 | `AI OVERWATCH法案推进与对华算力封锁风险` | 本轮模型根据已获取信息写入 `入库.json` |
 | `event_name` | text + keyword | 详情页可用 | `AI OVERWATCH Act《人工智能监督法案》` | 02 `事件名称` |
 | `direction_tags` | keyword 数组 | 「方向」后的标签 | 列表页有展示，当前 02/03 数据无此字段 | 先存空数组，等上游给出 |
 | `event_level` | integer | 「事件等级」 | 列表页展示为 `5`，当前 02/03 数据无此字段 | 先留空，等上游给出 |
@@ -86,7 +86,7 @@
 
 ### 4. 当前样例：六张阶段卡片
 
-按当前 03 产出，`AI_OVERWATCH` 的六张卡片先按下列口径落库。`card_summary` 从各阶段「发生了什么」压缩成两句，不把整段六阶段分析写入列表。
+六张卡片由本轮模型根据已获取信息写入 `入库.json`，再入库。下面是当前样例口径，供对照字段，不是入库脚本的固定数据源。`card_summary` 保持两句左右，不把整段六阶段分析写入列表。
 
 | `stage_name` | `card_title` | `actor_tags` | `card_date` | `evidence_ids` |
 |---|---|---|---|---|
@@ -146,23 +146,23 @@
 - 点进事件后的详情页、九方向、抓手、桑基图、关系图。
 - `xw_sankey_node` 继续给桑基图使用。
 - 事件等级、方向标签的正式取值来源。
-- 入库脚本和 mapping 文件。等后续页面字段确认后再一并落地。
+- 事件表入库脚本和 mapping 已放在 `入库脚本\xw_event_hermes`。
 
 ## 第 2 步：六阶段卡片弹层
 
-鼠标点击事件列表中的六阶段卡片后，左侧弹出该阶段时间线。弹层顶部沿用第 1 步的阶段卡片摘要；弹层正文是多条节点，不写入 `xw_event`。
+鼠标点击事件列表中的六阶段卡片后，左侧弹出该阶段时间线。弹层顶部沿用第 1 步的阶段卡片摘要；弹层正文是多条节点，不写入 `xw_event_hermes`。
 
 ### 1. 为什么另表
 
 1. 列表卡片是摘要，弹层是明细。一个阶段会有多条节点，六阶段合计更多。
-2. 如果把弹层节点 nested 进 `xw_event`，事件文档会变大，列表页每次也要把弹层明细一起查出。
+2. 如果把弹层节点 nested 进 `xw_event_hermes`，事件文档会变大，列表页每次也要把弹层明细一起查出。
 3. 弹层按 `event_id + stage_code + is_current` 单独查询。
 
 分工：
 
 | 表 | 管什么 |
 |---|---|
-| `xw_event` | 事件列表、六张阶段卡片摘要、弹层顶部标题和简介 |
+| `xw_event_hermes` | 事件列表、六张阶段卡片摘要、弹层顶部标题和简介 |
 | `xw_stage_item` | 点击阶段卡片后弹出的时间线节点 |
 | `xw_sankey_node` | 后续桑基图使用。可引用同一批节点编号，不替代弹层表 |
 
@@ -174,7 +174,7 @@
 | 一条文档 | 弹层中的一条时间线节点 |
 | 过滤 | `event_id`、`stage_code`、`is_current=true` |
 | 排序 | `item_time` 升序，再按 `sort_no` 升序 |
-| 弹层顶部 | 继续读 `xw_event.stage_cards` 中对应阶段卡片 |
+| 弹层顶部 | 继续读 `xw_event_hermes.stage_cards` 中对应阶段卡片 |
 
 查询示例：
 
@@ -268,7 +268,7 @@
 
 - 九方向、抓手、桑基图。
 - 博弈线、技术靶点的正式词典。当前没有的先空着，不编造。
-- 入库脚本和 mapping 文件。
+- 弹层入库脚本和 mapping 已放在 `入库脚本\xw_stage_item`。
 
 ## 第 3 步：事件详情概要
 
@@ -280,21 +280,21 @@
 2. 关系图：五列卡片看板
 3. 重点预警与跟踪节点
 
-列表页六张短卡片继续用 `xw_event.stage_cards`。概要里的六阶段是更长的事实段落，另存在 `stage_overviews`，不拿列表简介顶替。
+列表页六张短卡片继续用 `xw_event_hermes.stage_cards`。概要里的六阶段是更长的事实段落，另存在 `stage_overviews`，不拿列表简介顶替。
 
 ### 1. 取数分工
 
 | 页面块 | 读哪张表 |
 |---|---|
-| 标题、标签、时间、星级、六阶段长文 | `xw_event` |
+| 标题、标签、时间、星级、六阶段长文 | `xw_event_hermes` |
 | 关系图五列卡片 | `xw_overview_node` |
 | 重点预警与跟踪节点 | `xw_alert` |
-| 列表六张短卡片 | `xw_event.stage_cards` |
+| 列表六张短卡片 | `xw_event_hermes.stage_cards` |
 | 点击阶段后的时间线弹层 | `xw_stage_item` |
 
-详情概要先按 `event_id + is_current=true` 读取 `xw_event`，再分别读取关系图卡片和预警节点。
+详情概要先按 `event_id + is_current=true` 读取 `xw_event_hermes`，再分别读取关系图卡片和预警节点。
 
-### 2. `xw_event` 概要头字段
+### 2. `xw_event_hermes` 概要头字段
 
 在第 1 步事件头字段之上，概要页再补：
 
@@ -315,7 +315,7 @@
 
 ### 3. `stage_overviews` 六阶段长文
 
-`xw_event.stage_overviews` 为 nested，固定 6 条。
+`xw_event_hermes.stage_overviews` 为 nested，固定 6 条。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -438,7 +438,7 @@
 
 | 现有表 | 不够的原因 |
 |---|---|
-| `xw_event` | 全景图节点和边太多，不能塞进事件文档 |
+| `xw_event_hermes` | 全景图节点和边太多，不能塞进事件文档 |
 | `xw_overview_node` | 那是概要页五列看板，没有流向边 |
 | `xw_sankey_node` / `xw_sankey_edge` | 那是阶段承接桑基图，节点是热点、源头、法案这类阶段 |
 | `xw_entity` / `xw_relation` | 能提供已核验关系，但全景图还有法案、听证、报告这些非名录节点 |

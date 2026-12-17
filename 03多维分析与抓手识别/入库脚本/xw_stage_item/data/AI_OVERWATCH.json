@@ -1,0 +1,32 @@
+{
+  "run_id": "AI_OVERWATCH_20261210_01",
+  "overlay_items": [
+    {
+      "evidence_ids": ["M001"],
+      "item_time": "2025-12-18",
+      "subject_name": "马斯特",
+      "subject_role": "众议员",
+      "topic": "提出法案",
+      "content": "提出 H.R.6875，监管特定先进集成电路的出口、再出口和境内转移。",
+      "claim_type": "事实"
+    },
+    {
+      "evidence_ids": ["M002"],
+      "item_time": "2026-01-15",
+      "subject_name": "BIS",
+      "subject_role": "监管机构",
+      "topic": "行政规则生效",
+      "content": "符合条件的 H200 及同类芯片向中国、澳门出口改为逐案审查。",
+      "claim_type": "事实"
+    },
+    {
+      "evidence_ids": ["M003"],
+      "item_time": "2026-12-08",
+      "subject_name": "班克斯",
+      "subject_role": "参议员",
+      "topic": "宣布条款进入 NDAA",
+      "content": "班克斯办公室宣布 Overwatch 条款进入 2027 财年 NDAA。该宣布属于提案人公开表态，不是已经成法。",
+      "claim_type": "事实"
+    }
+  ]
+}
