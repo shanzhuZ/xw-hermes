@@ -26,6 +26,17 @@ if (-not (Test-Path -LiteralPath $applyConfig)) {
 & powershell -NoProfile -ExecutionPolicy Bypass -File $applyConfig
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
+$firecrawlHealth = "http://127.0.0.1:3011/health"
+try {
+    $health = Invoke-WebRequest -Uri $firecrawlHealth -UseBasicParsing -TimeoutSec 2
+    if ($health.StatusCode -eq 200) {
+        Write-Host "Firecrawl 代理已就绪: $firecrawlHealth"
+    }
+} catch {
+    Write-Host "Firecrawl 代理未启动。扩搜前请先运行:"
+    Write-Host "powershell -NoProfile -ExecutionPolicy Bypass -File `"$root\03多维分析与抓手识别\项目配置\firecrawl-proxy\start.ps1`""
+}
+
 Write-Host "HERMES_HOME=$($env:HERMES_HOME)"
 & $hermesCmd @args
 exit $LASTEXITCODE

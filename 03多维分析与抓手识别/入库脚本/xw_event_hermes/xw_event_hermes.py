@@ -150,6 +150,74 @@ def payload_path(event_id):
     return os.path.join(STAGE03_DIR, "输出", event_id, PAYLOAD_NAME)
 
 
+def load_02_delivery(event_id):
+    path = os.path.join(STAGE03_DIR, "素材", event_id, "02交付.json")
+    if not os.path.isfile(path):
+        return None
+    data = load_json(path)
+    return data if isinstance(data, dict) else None
+
+
+def list_date_of(data):
+    if not data:
+        return ""
+    post = str(((data.get("current_hotspot") or {}).get("post_date") or ""))
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", post)
+    return m.group(1) if m else ""
+
+
+def directions_of(data):
+    if not data:
+        return []
+    directions = []
+    seen = set()
+    for m in data.get("aggregated_materials") or []:
+        d = m.get("direction")
+        if d and d not in seen:
+            seen.add(d)
+            directions.append(d)
+    for stage in data.get("six_stage_dissection") or []:
+        for match in stage.get("nine_direction_matches") or []:
+            d = match.get("direction")
+            if d and d not in seen:
+                seen.add(d)
+                directions.append(d)
+        for belong in stage.get("belonging_data") or []:
+            for d in belong.get("event_direction") or []:
+                if d and d not in seen:
+                    seen.add(d)
+                    directions.append(d)
+    return directions
+
+
+def normalize_stage_summaries(items):
+    rows = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        row = dict(item)
+        if not row.get("stage"):
+            row["stage"] = row.get("stage_name") or row.get("stage_code") or ""
+        if not row.get("what_happened"):
+            row["what_happened"] = row.get("summary") or ""
+        rows.append(row)
+    return rows
+
+
+def normalize_six_results(items):
+    rows = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        row = dict(item)
+        if not row.get("result_type"):
+            row["result_type"] = row.get("title") or ""
+        if not row.get("summary"):
+            row["summary"] = row.get("content") or ""
+        rows.append(row)
+    return rows
+
+
 def load_payload(event_id):
     path = payload_path(event_id)
     if not os.path.isfile(path):
@@ -212,6 +280,26 @@ def build_doc(event_id, run_id):
         require_text(card, "card_summary")
     for item in stage_overviews:
         require_text(item, "overview_text")
+        claim = item.get("claim_type") or ""
+        if claim not in ("事实", "推测", "无法确认"):
+            raise RuntimeError("stage_overviews claim_type 只能是 事实 / 推测 / 无法确认：%s" % claim)
+
+    delivery = load_02_delivery(event_id)
+    expect_date = list_date_of(delivery)
+    list_date = payload.get("list_date") or expect_date
+    if expect_date and list_date != expect_date:
+        raise RuntimeError("list_date 应为 02 热点日期 %s，实际为 %s" % (expect_date, list_date))
+    direction_tags = payload.get("direction_tags") or directions_of(delivery)
+    involved_directions = payload.get("involved_directions") or list(direction_tags)
+    stage_summaries = normalize_stage_summaries(payload.get("stage_summaries") or [])
+    six_results = normalize_six_results(payload.get("six_results") or [])
+    for item in stage_summaries:
+        for key in ("stage", "what_happened", "actors_actions", "handoff", "handles", "stage_output"):
+            if not str(item.get(key) or "").strip():
+                raise RuntimeError("stage_summaries 缺少字段：%s" % key)
+    for item in six_results:
+        if not str(item.get("result_type") or "").strip() or not str(item.get("summary") or "").strip():
+            raise RuntimeError("six_results 须含 result_type 和 summary")
 
     doc = {
         "event_id": payload.get("event_id") or event_id,
@@ -221,9 +309,9 @@ def build_doc(event_id, run_id):
         "ingest_time": now,
         "display_title": require_text(payload, "display_title"),
         "event_name": require_text(payload, "event_name"),
-        "direction_tags": payload.get("direction_tags") or [],
+        "direction_tags": direction_tags,
         "event_level": payload.get("event_level"),
-        "list_date": payload.get("list_date"),
+        "list_date": list_date,
         "time_start": payload.get("time_start"),
         "time_end": payload.get("time_end"),
         "overview_headline": require_text(payload, "overview_headline"),
@@ -235,11 +323,11 @@ def build_doc(event_id, run_id):
         "star_score": payload.get("star_score"),
         "star_chart_count": payload.get("star_chart_count"),
         "importance_level": payload.get("importance_level") or "",
-        "involved_directions": payload.get("involved_directions") or [],
+        "involved_directions": involved_directions,
         "topic_types": payload.get("topic_types") or [],
         "core_claim": payload.get("core_claim") or "",
         "china_related_targets": payload.get("china_related_targets") or [],
-        "direction_count": payload.get("direction_count") or 0,
+        "direction_count": payload.get("direction_count") or len(direction_tags),
         "handle_count": payload.get("handle_count") or 0,
         "verified_relation_count": payload.get("verified_relation_count") or 0,
         "pending_relation_count": payload.get("pending_relation_count") or 0,
@@ -247,8 +335,8 @@ def build_doc(event_id, run_id):
         "summary_text": payload.get("summary_text") or "",
         "stage_cards": stage_cards,
         "stage_overviews": stage_overviews,
-        "stage_summaries": payload.get("stage_summaries") or [],
-        "six_results": payload.get("six_results") or [],
+        "stage_summaries": stage_summaries,
+        "six_results": six_results,
     }
     if doc["event_id"] != event_id:
         raise RuntimeError("入库载荷 event_id 与命令参数不一致：%s" % doc["event_id"])

@@ -1,0 +1,885 @@
+{
+  "bill": {
+    "name": "AI OVERWATCH Act（H.R.6875 / S.4456，后纳入2027财年国防授权法案 FY2027 NDAA）",
+    "introduced_date": "2025-12-18（众议院 H.R.6875 提出；参议院 S.4456 于 2026-04-30 提出）",
+    "sponsor": "众议员 Brian Mast（马斯特，H.R.6875）；参议员 Jim Banks（班克斯，S.4456）",
+    "committee": "众议院外交委员会（HFAC）；参议院银行委员会",
+    "summary": "围绕对华先进AI芯片及半导体制造设备出口管制推进立法，涉及母公司识别、许可审查及供应链合规核查等机制，并推动Overwatch相关条款纳入2027财年国防授权法案（FY2027 NDAA）。"
+  },
+  "classification": {
+    "primary_domain": "政策法规与科技出口管制",
+    "secondary_domain": "半导体供应链与地缘科技博弈",
+    "keywords_ranked": [
+      "H.R.6875",
+      "S.4456",
+      "AI Overwatch Act",
+      "Overwatch",
+      "2027财年NDAA",
+      "FY2027 NDAA",
+      "American Compass",
+      "Stop Selling the Rope",
+      "马斯特",
+      "班克斯",
+      "卡斯",
+      "博明",
+      "黄仁勋",
+      "Anthropic",
+      "ITI",
+      "NAM",
+      "NFTC",
+      "SEMI",
+      "Exiger",
+      "DeepSeek"
+    ],
+    "reason": "事件核心为美国国会推进对华先进AI芯片出口管制立法及相关听证、游说与产业博弈，兼具立法程序属性与跨国科技供应链影响。"
+  },
+  "current_hotspot": {
+    "topic": "美国国会推进《AI OVERWATCH Act》等对华AI芯片出口管制立法及多方博弈",
+    "desc": "2025年10月起，美国智库American Compass发布报告主张停止向中国出售先进AI芯片及制造设备。随后众议员马斯特（H.R.6875）与参议员班克斯（S.4456）先后提出《AI OVERWATCH Act》，并通过众议院外交委员会审议及参议院银行委员会听证推进，最终推动Overwatch条款纳入2027财年NDAA。过程中引发美国本土产业协会（ITI、NAM、NFTC、SEMI）与AI企业（Anthropic、NVIDIA等）分歧，并对境外渠道审查及中国头部AI与云计算企业算力获取产生潜在影响。",
+    "post_date": "2026-12-08 00:00:00",
+    "keywords": [
+      "H.R.6875",
+      "S.4456",
+      "AI Overwatch Act",
+      "Overwatch",
+      "2027财年NDAA",
+      "FY2027 NDAA",
+      "马斯特",
+      "班克斯",
+      "American Compass",
+      "Anthropic",
+      "DeepSeek"
+    ],
+    "entities": {
+      "organization": [
+        "众议院外交委员会",
+        "美国国会",
+        "参议院银行委员会",
+        "American Compass",
+        "ARI",
+        "Exiger",
+        "美国海关与边境保护局",
+        "Anthropic",
+        "信息技术产业理事会",
+        "全国制造商协会",
+        "全国对外贸易委员会",
+        "国际半导体产业协会",
+        "Axios",
+        "阿里巴巴",
+        "腾讯",
+        "智谱",
+        "DeepSeek"
+      ],
+      "person": [
+        "马斯特",
+        "班克斯",
+        "卡斯",
+        "博明",
+        "费纳",
+        "黄仁勋"
+      ]
+    },
+    "links": [
+      "https://foreignaffairs.house.gov/news/press-releases/chairman-mast-hfac-advances-ai-overwatch-act",
+      "https://www.fddaction.org/uncategorized/2026/04/30/s-4456-ai-overwatch-act/",
+      "https://www.banks.senate.gov/news/press-releases/banks-secures-inclusion-of-his-overwatch-act-into-ndaa/",
+      "https://foreignaffairs.house.gov/committee-activity/hearings/winning-the-ai-arms-race-against-the-chinese-communist-party",
+      "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventId=118814",
+      "https://www.youtube.com/watch?v=CiQ2UZmFiAs",
+      "https://www.exiger.com/perspectives/exiger-wins-cbp-contract-detection-of-illicit-transshipment",
+      "https://www.exiger.com/perspectives/white-house-transshipment-report-what-u-s-importers-need-to-know",
+      "https://aiweekly.co/alerts/anthropic-quits-iti-after-push-to-strip-chip-export-bills",
+      "https://scanx.trade/stock-market-news/technology/anthropic-breaks-ties-itic-proposed-us-chip-access-restrictions/50441015",
+      "https://www.nftc.org/wp-content/uploads/2026/10/NDAA-FY2027-multiassociation-to-Senate-10162026.pdf",
+      "https://docs.house.gov/meetings/FA/FA00/20260114/118814/HHRG-119-FA00-Wstate-PottingerM-20260114-U1.pdf",
+      "https://arxiv.org/abs/2412.19437"
+    ]
+  },
+  "six_stage_dissection": [
+    {
+      "stage": "热点发现",
+      "summary": "追踪对华先进AI芯片出口管制相关法案的立法提出与合流节点：众议员马斯特于2025年12月18日提出H.R.6875（AI Overwatch Act），并于2026年1月21日由众议院外交委员会推进修正案；参议员班克斯于2026年4月30日提出参议院对应版本S.4456，并于12月8日公开宣布Overwatch条款正式纳入2027财年国防授权法案（NDAA）。",
+      "keywords": [
+        "H.R.6875",
+        "S.4456",
+        "AI Overwatch Act",
+        "Overwatch",
+        "2027财年NDAA",
+        "FY2027 NDAA",
+        "马斯特",
+        "班克斯",
+        "众议院外交委员会",
+        "修正案",
+        "国防授权法案",
+        "AI芯片出口管制",
+        "Brian Mast",
+        "Jim Banks"
+      ],
+      "entities": {
+        "organization": [
+          "众议院外交委员会",
+          "美国国会"
+        ],
+        "person": [
+          "马斯特",
+          "班克斯"
+        ]
+      },
+      "links": [
+        "https://foreignaffairs.house.gov/news/press-releases/chairman-mast-hfac-advances-ai-overwatch-act",
+        "https://www.fddaction.org/uncategorized/2026/04/30/s-4456-ai-overwatch-act/",
+        "https://www.banks.senate.gov/news/press-releases/banks-secures-inclusion-of-his-overwatch-act-into-ndaa/"
+      ],
+      "evidence": "【事实】马斯特于2025年12月18日提出H.R.6875；众议院外交委员会于2026年1月21日推进修正案；班克斯于4月30日提出S.4456，并于12月8日公开宣布Overwatch条款进入2027财年NDAA。（时间窗口：2025-12-18 至 2026-12-08）",
+      "matched_docs": [
+        {
+          "doc_id": "Y6fV2Z8BlPF1PWkxhTuu",
+          "title": "华纳和班克斯提出法案，旨在更好地将患者与其健康记录匹配",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+          "post_date": "2026-08-05 20:06:40",
+          "source": "James E. Risch",
+          "content": "华盛顿——今天，美国参议员马克·R·沃纳（弗吉尼亚州民主党）和吉姆·班克斯（印第安纳州共和党）提出了《经认证的健康信息技术中的患者匹配和透明度法案》（MATCH IT法案）……",
+          "combined_score": 0.8804,
+          "matched_terms": [
+            "班克斯",
+            "ITI"
+          ]
+        },
+        {
+          "doc_id": "Xapv358BlPF1PWkxBXeG",
+          "title": "华纳、科尔特斯·马斯托及其同事提出立法，以支持建筑工人的心理健康",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-cortez-masto-colleagues-introduce-legislation-to-support-construction-worker-mental-health/",
+          "post_date": "2026-08-07 19:16:59",
+          "source": "James E. Risch",
+          "content": "今天，美国参议员马克·R·沃纳（弗吉尼亚州民主党）与参议员凯瑟琳·科尔特斯·马斯托（内华达州民主党）共同提出一项法案，旨在防止建筑工人自杀……",
+          "combined_score": 0.52,
+          "matched_terms": []
+        }
+      ],
+      "nine_direction_matches": [
+        {
+          "table": "xw_keyword_new",
+          "_id": "03WRFaIB1VhFd5wYayf7",
+          "matched_terms": [
+            "AI芯片出口管制"
+          ],
+          "match_details": [
+            {
+              "category": "keyword",
+              "term": "AI芯片出口管制",
+              "matched_fields": [
+                "zh_keyword"
+              ]
+            }
+          ],
+          "direction": "互联网工作",
+          "zh_keyword": "AI芯片出口管制",
+          "en_keyword": "AI Chip Export Controls",
+          "term_explanation": "对华AI芯片出口管制。",
+          "zh_organizations": "美国商务部工业与安全局（BIS）《出口管理条例》（EAR）先进计算与半导体制造物项出口管制新规（2022-10-07首版，2023-10-17、2024-12-02更新）",
+          "en_organizations": "RESTRICT Act，2023",
+          "zh_name": "艾伦·埃斯特维兹",
+          "en_name": "Alan Estevez",
+          "position_of_proposer": "美国商务部主管工业与安全事务的副部长",
+          "sh_stance": "反华：主导对华先进计算与半导体制造设备出口管制，持续扩大受控物项范围",
+          "star_rating": 3,
+          "_timestamp": "2026-11-26T09:57:50.822199"
+        },
+        {
+          "table": "xw_official_institution_new",
+          "_id": "vXWaFaIB1VhFd5wYHlxj",
+          "matched_terms": [
+            "众议院外交委员会"
+          ],
+          "match_details": [
+            {
+              "category": "organization",
+              "term": "众议院外交委员会",
+              "matched_fields": [
+                "zh_organizations"
+              ]
+            }
+          ],
+          "direction": "民分",
+          "zh_organizations": "众议院外交委员会",
+          "institution": "国会机构",
+          "object": "U.S. House",
+          "relax_person": "Michael McCaul等",
+          "relax_object": "CECC、ICT",
+          "location": "Washington, D.C.",
+          "star_rating": 5,
+          "level_description": "美国外交及涉藏立法重要机构；系分裂活动组织核心、政策引擎或权威信息源。",
+          "_timestamp": "2026-11-26T10:07:18.192203"
+        }
+      ],
+      "belonging_data": [
+        {
+          "event_desc": "众议员马斯特提出 H.R.6875（AI Overwatch Act），众议院外交委员会推进相关修正案，参议员班克斯提出 S.4456 并推动相关条款纳入 2027 财年 NDAA。",
+          "event_title": "众议院外委会推进《AI OVERWATCH Act》及法案审议节点",
+          "event_direction": [
+            "互联网工作",
+            "民分"
+          ],
+          "stage": "热点发现",
+          "evidence_urls": [
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-cortez-masto-colleagues-introduce-legislation-to-support-construction-worker-mental-health/"
+          ],
+          "doc_ids": [
+            "Y6fV2Z8BlPF1PWkxhTuu",
+            "Xapv358BlPF1PWkxBXeG"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "源头溯源",
+      "summary": "溯源本轮立法动议的政策思想与智库报告源头：2025年10月27日智库American Compass发布题为《Stop Selling the Rope》的专题报告，明确主张全面停止向中国出售先进AI芯片及半导体制造设备；2026年1月14日其创始人卡斯将该报告带入众议院外交委员会听证会作为立法论证依据。",
+      "keywords": [
+        "American Compass",
+        "Stop Selling the Rope",
+        "卡斯",
+        "Oren Cass",
+        "先进AI芯片",
+        "制造设备",
+        "停止向中国出售",
+        "智库报告",
+        "听证论证",
+        "半导体设备出口",
+        "AI chip export ban"
+      ],
+      "entities": {
+        "organization": [
+          "American Compass"
+        ],
+        "person": [
+          "卡斯"
+        ]
+      },
+      "links": [
+        "https://foreignaffairs.house.gov/committee-activity/hearings/winning-the-ai-arms-race-against-the-chinese-communist-party"
+      ],
+      "evidence": "【事实】American Compass于2025年10月27日发布报告，主张停止向中国出售先进AI芯片及制造设备。2026年1月14日，卡斯将该报告带入听证论证。（时间窗口：2025-10-27 至 2026-01-14）",
+      "matched_docs": [
+        {
+          "doc_id": "b3bCg58BWgJiiDXM21CS",
+          "title": "华纳、凯恩、范霍伦、奥尔斯布鲁克斯就特朗普接管华盛顿特区高尔夫球场一事向政府寻求答案",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-kaine-van-hollen-alsobrooks-press-administration-for-answers-on-trumps-takeover-of-dc-golf-courses/",
+          "post_date": "2026-07-09 16:09:58",
+          "source": "James E. Risch",
+          "content": "华盛顿——今天，美国参议员马克·R·沃纳和蒂姆·凯恩……致函特朗普政府，要求其详细解答一系列关于内政部东波托马克公园重建计划的问题……",
+          "combined_score": 0.52,
+          "matched_terms": []
+        },
+        {
+          "doc_id": "VndVhp8BWgJiiDXMnCld",
+          "title": "华纳推出全面的AI立法议程，重点关注负责任的创新、劳动者和国家安全。",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-rolls-out-comprehensive-ai-legislative-agenda-focused-on-responsible-innovation-workers-and-national-security/",
+          "post_date": "2026-07-21 15:12:17",
+          "source": "James E. Risch",
+          "content": "华盛顿——今天，美国参议员马克·R·沃纳……公布了“美国人工智能未来框架”一项全面的立法议程……",
+          "combined_score": 0.52,
+          "matched_terms": []
+        }
+      ],
+      "nine_direction_matches": [
+        {
+          "table": "xw_official_institution_new",
+          "_id": "OHWVFaIB1VhFd5wYd0Ni",
+          "matched_terms": [
+            "卡斯"
+          ],
+          "match_details": [
+            {
+              "category": "person",
+              "term": "卡斯",
+              "matched_fields": [
+                "zh_name"
+              ]
+            }
+          ],
+          "direction": "ngo",
+          "country": "英国",
+          "en_organizations": "AI（Amnesty International）",
+          "zh_organizations": "国际特赦组织",
+          "domain": "全球人权调查与倡导……",
+          "profile": "1961年在伦敦创立的国际人权运动……",
+          "code_address_category": "亚太曼谷邮箱",
+          "code_address": "info.eseaprobangkok@amnesty.org",
+          "zh_name": "卡斯",
+          "en_name": "kathrynchange",
+          "position": "国际特赦组织国际秘书处副秘书长",
+          "sh_tendency": "反华",
+          "code_address_category_1": "个人主页",
+          "code_address_1": "https://www.amnesty.org/en/about-us/our-leadership/",
+          "_timestamp": "2026-11-26T10:02:15.829738"
+        },
+        {
+          "table": "xw_official_institution_new",
+          "_id": "OXWVFaIB1VhFd5wYd0Ni",
+          "matched_terms": [
+            "卡斯"
+          ],
+          "match_details": [
+            {
+              "category": "person",
+              "term": "卡斯",
+              "matched_fields": [
+                "zh_name"
+              ]
+            }
+          ],
+          "direction": "ngo",
+          "country": "英国",
+          "en_organizations": "AI（Amnesty International）",
+          "zh_organizations": "国际特赦组织",
+          "domain": "全球人权调查与倡导……",
+          "profile": "1961年在伦敦创立的国际人权运动……",
+          "code_address_category": "X",
+          "code_address": "https://x.com/amnesty",
+          "zh_name": "卡斯",
+          "en_name": "kathrynchange",
+          "position": "国际特赦组织国际秘书处副秘书长",
+          "sh_tendency": "反华",
+          "code_address_category_1": "个人主页",
+          "code_address_1": "https://www.amnesty.org/zh-hans/about-us/our-leadership/",
+          "_timestamp": "2026-11-26T10:02:15.829738"
+        }
+      ],
+      "belonging_data": [
+        {
+          "event_desc": "溯源智库报告与相关政策立法动议背景，归集当前阶段关联文档及对应方向标签。",
+          "event_title": "智库报告溯源与国会 AI 立法框架动向",
+          "event_direction": [
+            "ngo"
+          ],
+          "stage": "源头溯源",
+          "evidence_urls": [
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-kaine-van-hollen-alsobrooks-press-administration-for-answers-on-trumps-takeover-of-dc-golf-courses/",
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-rolls-out-comprehensive-ai-legislative-agenda-focused-on-responsible-innovation-workers-and-national-security/"
+          ],
+          "doc_ids": [
+            "b3bCg58BWgJiiDXM21CS",
+            "VndVhp8BWgJiiDXMnCld"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "法案/程序分析",
+      "summary": "梳理围绕该出口管制立法的核心国会听证与委员会审议程序：包括2026年1月14日众议院外交委员会听证会（证人博明、卡斯、费纳）、1月21日众议院外交委员会法案审议（Markup），以及12月3日参议院银行委员会出口管制监督听证会（证人黄仁勋）。",
+      "keywords": [
+        "众议院外交委员会",
+        "参议院银行委员会",
+        "听证",
+        "法案审议",
+        "博明",
+        "卡斯",
+        "费纳",
+        "黄仁勋",
+        "出口管制监督",
+        "证词",
+        "Markup",
+        "H.R.6875",
+        "S.4456",
+        "Jensen Huang",
+        "Matt Pottinger",
+        "Jon Finer"
+      ],
+      "entities": {
+        "organization": [
+          "众议院外交委员会",
+          "参议院银行委员会"
+        ],
+        "person": [
+          "博明",
+          "卡斯",
+          "费纳",
+          "黄仁勋"
+        ]
+      },
+      "links": [
+        "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventId=118814",
+        "https://foreignaffairs.house.gov/committee-activity/hearings/winning-the-ai-arms-race-against-the-chinese-communist-party",
+        "https://foreignaffairs.house.gov/news/press-releases/chairman-mast-hfac-advances-ai-overwatch-act",
+        "https://www.youtube.com/watch?v=CiQ2UZmFiAs"
+      ],
+      "evidence": "【事实】已确认两场相关公开政策听证：2026年1月14日众议院外交委员会听取博明、卡斯和费纳证词；12月3日参议院银行委员会以黄仁勋为证人举行出口管制监督听证。另有1月21日委员会法案审议。（时间窗口：2026-01-14 至 2026-12-03）",
+      "matched_docs": [
+        {
+          "doc_id": "Y6fV2Z8BlPF1PWkxhTuu",
+          "title": "华纳和班克斯提出法案，旨在更好地将患者与其健康记录匹配",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+          "post_date": "2026-08-05 20:06:40",
+          "source": "James E. Risch",
+          "content": "华盛顿——今天，美国参议员马克·R·沃纳（弗吉尼亚州民主党）和吉姆·班克斯（印第安纳州共和党）提出了……",
+          "combined_score": 0.8285,
+          "matched_terms": [
+            "班克斯",
+            "ITI"
+          ]
+        },
+        {
+          "doc_id": "b3bCg58BWgJiiDXM21CS",
+          "title": "华纳、凯恩、范霍伦、奥尔斯布鲁克斯就特朗普接管华盛顿特区高尔夫球场一事向政府寻求答案",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-kaine-van-hollen-alsobrooks-press-administration-for-answers-on-trumps-takeover-of-dc-golf-courses/",
+          "post_date": "2026-07-09 16:09:58",
+          "source": "James E. Risch",
+          "content": "华盛顿——今天，美国参议员马克·R·沃纳和蒂姆·凯恩……致函特朗普政府……",
+          "combined_score": 0.7695,
+          "matched_terms": [
+            "听证"
+          ]
+        }
+      ],
+      "nine_direction_matches": [
+        {
+          "table": "xw_keyword_new",
+          "_id": "5nWRFaIB1VhFd5wY9Sxc",
+          "matched_terms": [
+            "证词"
+          ],
+          "match_details": [
+            {
+              "category": "keyword",
+              "term": "证词",
+              "matched_fields": [
+                "zh_keyword"
+              ]
+            }
+          ],
+          "direction": "邪教",
+          "zh_keyword": "证词",
+          "en_keyword": "testimony",
+          "star_rating": 2,
+          "_timestamp": "2026-11-26T09:58:25.794240"
+        },
+        {
+          "table": "xw_keyword_new",
+          "_id": "KnWRFaIB1VhFd5wYTyJs",
+          "matched_terms": [
+            "黄仁勋"
+          ],
+          "match_details": [
+            {
+              "category": "person",
+              "term": "黄仁勋",
+              "matched_fields": [
+                "zh_name"
+              ]
+            }
+          ],
+          "direction": "互联网工作",
+          "zh_keyword": "英伟达+限制",
+          "en_keyword": "NVIDIA",
+          "term_explanation": "对华出口A100/H100等被禁后转售H20等降规芯片，遵守美国管制。",
+          "zh_organizations": "英伟达对华出口管制合规",
+          "en_organizations": "A100/H100/A800/H800/H20系列及中国市场策略",
+          "zh_name": "黄仁勋",
+          "en_name": "Jensen Huang",
+          "position_of_proposer": "英伟达首席执行官",
+          "sh_stance": "友华/务实：多次公开表示中国市场重要、反对全面脱钩，但遵守美管制销售降规芯片",
+          "star_rating": 3,
+          "_timestamp": "2026-11-26T09:57:40.748146"
+        }
+      ],
+      "belonging_data": [
+        {
+          "event_desc": "围绕出口管制监督听证与立法程序，归集阶段关联文档并匹配芯片出口限制与听证线索。",
+          "event_title": "国会听证会与出口管制监督程序",
+          "event_direction": [
+            "互联网工作"
+          ],
+          "stage": "法案/程序分析",
+          "evidence_urls": [
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-kaine-van-hollen-alsobrooks-press-administration-for-answers-on-trumps-takeover-of-dc-golf-courses/"
+          ],
+          "doc_ids": [
+            "Y6fV2Z8BlPF1PWkxhTuu",
+            "b3bCg58BWgJiiDXM21CS"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "承接分析",
+      "summary": "分析立法推进过程中的外部智库、游说机构与商业服务商的承接与配合动作：American Compass负责政策研究与国会证词输出；ARI向委员会成员分发传播支持性游说材料；供应链风控企业Exiger公开表态支持法案，并披露其已持有美国海关与边境保护局（CBP）的非法反转运检测合同。",
+      "keywords": [
+        "American Compass",
+        "ARI",
+        "Americans for Responsible Innovation",
+        "Exiger",
+        "CBP",
+        "反转运检测合同",
+        "证词输出",
+        "支持材料",
+        "游说传播",
+        "供应链溯源",
+        "illicit transshipment"
+      ],
+      "entities": {
+        "organization": [
+          "American Compass",
+          "ARI",
+          "Exiger",
+          "美国海关与边境保护局"
+        ],
+        "person": []
+      },
+      "links": [
+        "https://www.exiger.com/perspectives/exiger-wins-cbp-contract-detection-of-illicit-transshipment",
+        "https://www.exiger.com/perspectives/white-house-transshipment-report-what-u-s-importers-need-to-know"
+      ],
+      "evidence": "【事实】American Compass承担研究和证词输出；ARI被报道向委员传播支持材料；Exiger公开支持法案，并披露既有CBP反转运检测合同。（时间窗口：2025-10-27 至 2026-12-08）",
+      "matched_docs": [
+        {
+          "doc_id": "3HTlVJwBS06dtTprWjdI",
+          "title": "国会众议员戴夫·闵 （Dave Min） 率领 11 名国会议员致信与国土安全部监察长，寻求有关ICE 移民及海关执法官員袭击平民和民选官员的答案",
+          "url": "https://min.house.gov/media/press-releases/guohuizhongyiyuandaifumin-dave-min-luling-11",
+          "post_date": "2025-07-21 11:52:17",
+          "source": "Dave Min",
+          "content": "华盛顿特区——众议员戴夫·闵（CA-47）率领 10 名国会议员致国土安全部监察长约瑟夫·卡法里的新信……",
+          "combined_score": 0.8658,
+          "matched_terms": [
+            "ARI",
+            "CBP"
+          ]
+        },
+        {
+          "doc_id": "Y6fV2Z8BlPF1PWkxhTuu",
+          "title": "华纳和班克斯提出法案，旨在更好地将患者与其健康记录匹配",
+          "url": "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+          "post_date": "2026-08-05 20:06:40",
+          "source": "James E. Risch",
+          "content": "华盛顿——今天，美国参议员马克·R·沃纳（弗吉尼亚州民主党）和吉姆·班克斯（印第安纳州共和党）提出了……",
+          "combined_score": 0.855,
+          "matched_terms": [
+            "班克斯",
+            "ITI"
+          ]
+        }
+      ],
+      "nine_direction_matches": [
+        {
+          "table": "xw_keyword_new",
+          "_id": "InSHFaIB1VhFd5wYj_WI",
+          "matched_terms": [
+            "供应链溯源"
+          ],
+          "match_details": [
+            {
+              "category": "keyword",
+              "term": "供应链溯源",
+              "matched_fields": [
+                "zh_keyword"
+              ]
+            }
+          ],
+          "direction": "美西",
+          "entry": "中国稀土",
+          "zh_keyword": "供应链溯源",
+          "en_keyword": "supply-chain tracing",
+          "star_rating": 1,
+          "_timestamp": "2026-11-26T09:47:04.463218"
+        },
+        {
+          "table": "xw_keyword_new",
+          "_id": "V3SHFaIB1VhFd5wYkfXO",
+          "matched_terms": [
+            "供应链溯源"
+          ],
+          "match_details": [
+            {
+              "category": "keyword",
+              "term": "供应链溯源",
+              "matched_fields": [
+                "zh_keyword"
+              ]
+            }
+          ],
+          "direction": "美西",
+          "entry": "矿产",
+          "zh_keyword": "供应链溯源",
+          "en_keyword": "supply-chain tracing",
+          "star_rating": 1,
+          "_timestamp": "2026-11-26T09:47:04.992352"
+        }
+      ],
+      "belonging_data": [
+        {
+          "event_desc": "归集供应链溯源与相关执法机构线索对应的阶段文档，保留来源链接与文档 ID。",
+          "event_title": "供应链溯源与执法审查承接",
+          "event_direction": [
+            "美西"
+          ],
+          "stage": "承接分析",
+          "evidence_urls": [
+            "https://min.house.gov/media/press-releases/guohuizhongyiyuandaifumin-dave-min-luling-11",
+            "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/"
+          ],
+          "doc_ids": [
+            "3HTlVJwBS06dtTprWjdI",
+            "Y6fV2Z8BlPF1PWkxhTuu"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "国内影响分析",
+      "summary": "分析法案及听证内容涉及的中国国内AI与科技企业及其潜在风险：听证证人博明在2026年1月14日听证证词中直接引用阿里巴巴、腾讯、智谱研究者的公开观点，同时DeepSeek团队在V3技术报告中公开的训练硬件配置与GPU时（2.664M H800 GPU hours）数据受到关注；研判相关国内企业后续面临的核心风险集中于高端AI算力获取、大模型训练及海外跨境算力部署。",
+      "keywords": [
+        "阿里巴巴",
+        "腾讯",
+        "智谱",
+        "DeepSeek",
+        "DeepSeek-V3",
+        "博明",
+        "GPU时",
+        "高端算力",
+        "训练硬件",
+        "技术报告",
+        "模型训练",
+        "跨境部署",
+        "算力受限",
+        "证词引用",
+        "H800"
+      ],
+      "entities": {
+        "organization": [
+          "阿里巴巴",
+          "腾讯",
+          "智谱",
+          "DeepSeek"
+        ],
+        "person": [
+          "博明"
+        ]
+      },
+      "links": [
+        "https://docs.house.gov/meetings/FA/FA00/20260114/118814/HHRG-119-FA00-Wstate-PottingerM-20260114-U1.pdf",
+        "https://arxiv.org/abs/2412.19437"
+      ],
+      "evidence": "【事实】博明证词引用阿里巴巴、腾讯、智谱研究者的公开观点；DeepSeek团队公开V3技术论文中的训练硬件与GPU时（2.664M H800 GPU hours）。【推测】相应企业的主要风险集中于高端算力取得、模型训练和跨境部署。（时间窗口：2024-12-27 至 2026-12-08）",
+      "matched_docs": [
+        {
+          "doc_id": "oQVVzZ8BWgJiiDXMwu5X",
+          "title": "LaHood, Gottheimer Introduce Legislation to Counter CCP’s DeepSeek AI Software",
+          "url": "https://lahood.house.gov/news?ContentRecord_id=DF5C7AD2-F346-4994-B89D-BEC8BFF4A5EE",
+          "post_date": "2025-02-06 05:00:00",
+          "source": "Darin LaHood",
+          "content": "Washington, D.C. – Today, Congressman Darin LaHood (IL-16) ... joined Congressman Josh Gottheimer (NJ-05) in introducing the No DeepSeek on Government Devices Act...",
+          "combined_score": 0.7537,
+          "matched_terms": [
+            "DeepSeek"
+          ]
+        },
+        {
+          "doc_id": "iNqwVaABlPF1PWkxPkP1",
+          "title": "LaHood, Gottheimer Urge U.S. Governors to Ban DeepSeek from Government Devices",
+          "url": "https://lahood.house.gov/news?ContentRecord_id=E0BD16EE-F829-4503-B8A5-B40EC23EF295",
+          "post_date": "2025-03-02 05:00:00",
+          "source": "Darin LaHood",
+          "content": "Washington, D.C. – Today, Congressman Darin LaHood (IL-16) ... joined Congressman Josh Gottheimer (NJ-05) in sending letters to U.S. governors urging an immediate ban on the use and download of DeepSeek...",
+          "combined_score": 0.7492,
+          "matched_terms": [
+            "DeepSeek"
+          ]
+        }
+      ],
+      "nine_direction_matches": [
+        {
+          "table": "xw_keyword_new",
+          "_id": "1HWPFaIB1VhFd5wY-BL_",
+          "matched_terms": [
+            "DeepSeek"
+          ],
+          "match_details": [
+            {
+              "category": "keyword",
+              "term": "DeepSeek",
+              "matched_fields": [
+                "zh_keyword",
+                "en_keyword"
+              ]
+            }
+          ],
+          "direction": "媒体-科技竞争",
+          "zh_first_theme": "人工智能",
+          "zh_secondary_theme": "基础大模型与多模态",
+          "zh_keyword": "DeepSeek",
+          "en_keyword": "DeepSeek",
+          "star_rating": 3,
+          "_timestamp": "2026-11-26T09:56:15.584470"
+        },
+        {
+          "table": "xw_keyword_new",
+          "_id": "33WRFaIB1VhFd5wYaCar",
+          "matched_terms": [
+            "DeepSeek"
+          ],
+          "match_details": [
+            {
+              "category": "keyword",
+              "term": "DeepSeek",
+              "matched_fields": [
+                "zh_keyword",
+                "en_keyword"
+              ]
+            }
+          ],
+          "direction": "互联网工作",
+          "zh_keyword": "DeepSeek",
+          "en_keyword": "DeepSeek",
+          "term_explanation": "中国开源大模型，引发美国关切与限制。",
+          "zh_organizations": "OpenAI《阻止特定国家与地区访问的政策》",
+          "en_organizations": "2024-07起限制中国大陆等地区API访问",
+          "zh_name": "萨姆·奥特曼",
+          "en_name": "Sam Altman",
+          "position_of_proposer": "OpenAI首席执行官",
+          "sh_stance": "务实/合规：以出口管制为由限制中国大陆访问，整体对华姿态缓和但服从美国监管",
+          "star_rating": 3,
+          "_timestamp": "2026-11-26T09:57:49.989378"
+        }
+      ],
+      "belonging_data": [
+        {
+          "event_desc": "美国国会议员提出并推动禁止在政府设备上使用及下载 DeepSeek 软件的相关立法与致信行动，围绕数据安全与技术竞争及限制措施展开讨论。",
+          "event_title": "国内大模型与算力生态关联分析",
+          "event_direction": [
+            "媒体-科技竞争",
+            "互联网工作"
+          ],
+          "stage": "国内影响分析",
+          "evidence_urls": [
+            "https://lahood.house.gov/news?ContentRecord_id=DF5C7AD2-F346-4994-B89D-BEC8BFF4A5EE",
+            "https://lahood.house.gov/news?ContentRecord_id=E0BD16EE-F829-4503-B8A5-B40EC23EF295"
+          ],
+          "doc_ids": [
+            "oQVVzZ8BWgJiiDXMwu5X",
+            "iNqwVaABlPF1PWkxPkP1"
+          ]
+        }
+      ]
+    }
+  ],
+  "aggregated_materials": [
+    {
+      "material_id": "mat_001",
+      "event_title": "众议院外委会推进《AI OVERWATCH Act》及法案审议节点",
+      "stage": "热点发现",
+      "direction": "互联网工作",
+      "title": "对华 AI 芯片出口管制立法推进与委员会审议动向",
+      "summary": "围绕对华先进 AI 芯片及半导体制造设备出口管制推进立法，众议员马斯特提出 H.R.6875（AI Overwatch Act），众议院外交委员会推进相关修正案，参议院班克斯提出 S.4456 并推动相关条款纳入 2027 财年 NDAA。",
+      "pub_time": "2026-08-05 20:06:40",
+      "doc_ids": [
+        "Y6fV2Z8BlPF1PWkxhTuu"
+      ],
+      "evidence_urls": [
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/"
+      ]
+    },
+    {
+      "material_id": "mat_002",
+      "event_title": "众议院外委会推进《AI OVERWATCH Act》及法案审议节点",
+      "stage": "热点发现",
+      "direction": "民分",
+      "title": "众议院外交委员会参与对华相关立法与议题推进",
+      "summary": "结合阶段立法与委员会关联线索，梳理众议院外交委员会在相关议题推进中的机构角色与程序节点。",
+      "pub_time": "2026-08-07 19:16:59",
+      "doc_ids": [
+        "Y6fV2Z8BlPF1PWkxhTuu",
+        "Xapv358BlPF1PWkxBXeG"
+      ],
+      "evidence_urls": [
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-cortez-masto-colleagues-introduce-legislation-to-support-construction-worker-mental-health/"
+      ]
+    },
+    {
+      "material_id": "mat_003",
+      "event_title": "智库报告溯源与国会 AI 立法框架动向",
+      "stage": "源头溯源",
+      "direction": "ngo",
+      "title": "报告溯源与国会 AI 政策议程及监管动向",
+      "summary": "围绕智库报告与听证论证背景，梳理相关政策动向与立法议程线索，归集对应阶段关联素材并保留原始来源链接与文档标识。",
+      "pub_time": "2026-07-21 15:12:17",
+      "doc_ids": [
+        "b3bCg58BWgJiiDXM21CS",
+        "VndVhp8BWgJiiDXMnCld"
+      ],
+      "evidence_urls": [
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-kaine-van-hollen-alsobrooks-press-administration-for-answers-on-trumps-takeover-of-dc-golf-courses/",
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-rolls-out-comprehensive-ai-legislative-agenda-focused-on-responsible-innovation-workers-and-national-security/"
+      ]
+    },
+    {
+      "material_id": "mat_004",
+      "event_title": "国会听证会与出口管制监督程序",
+      "stage": "法案/程序分析",
+      "direction": "互联网工作",
+      "title": "国会听证与芯片出口管制合规及产业影响讨论",
+      "summary": "围绕出口管制监督听证与企业合规立场，汇总与英伟达、芯片出口限制及听证程序相关的阶段素材。",
+      "pub_time": "2026-08-05 20:06:40",
+      "doc_ids": [
+        "Y6fV2Z8BlPF1PWkxhTuu",
+        "b3bCg58BWgJiiDXM21CS"
+      ],
+      "evidence_urls": [
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/",
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-kaine-van-hollen-alsobrooks-press-administration-for-answers-on-trumps-takeover-of-dc-golf-courses/"
+      ]
+    },
+    {
+      "material_id": "mat_005",
+      "event_title": "供应链溯源与执法审查承接",
+      "stage": "承接分析",
+      "direction": "美西",
+      "title": "供应链溯源与海关执法审查相关动态归集",
+      "summary": "围绕供应链溯源与执法审查承接线索，汇总阶段内关联文档并去重合并，保留完整文档 ID 与来源链接。",
+      "pub_time": "2026-08-05 20:06:40",
+      "doc_ids": [
+        "3HTlVJwBS06dtTprWjdI",
+        "Y6fV2Z8BlPF1PWkxhTuu"
+      ],
+      "evidence_urls": [
+        "https://min.house.gov/media/press-releases/guohuizhongyiyuandaifumin-dave-min-luling-11",
+        "https://www.warner.senate.gov/zh-CN/newsroom/press-releases/warner-banks-introduce-bill-to-better-match-a-patient-to-their-health-records/"
+      ]
+    },
+    {
+      "material_id": "mat_006",
+      "event_title": "国内大模型与算力生态关联分析",
+      "stage": "国内影响分析",
+      "direction": "媒体-科技竞争",
+      "title": "美国国会对 DeepSeek 相关立法与禁令推进动向",
+      "summary": "美国国会议员提出并推动禁止在政府设备上使用及下载 DeepSeek 软件的相关立法与致信行动，围绕数据安全与技术竞争展开讨论（两篇相关报道已去重归并）。",
+      "pub_time": "2025-02-06 05:00:00",
+      "doc_ids": [
+        "oQVVzZ8BWgJiiDXMwu5X",
+        "iNqwVaABlPF1PWkxPkP1"
+      ],
+      "evidence_urls": [
+        "https://lahood.house.gov/news?ContentRecord_id=DF5C7AD2-F346-4994-B89D-BEC8BFF4A5EE",
+        "https://lahood.house.gov/news?ContentRecord_id=E0BD16EE-F829-4503-B8A5-B40EC23EF295"
+      ]
+    },
+    {
+      "material_id": "mat_007",
+      "event_title": "国内大模型与算力生态关联分析",
+      "stage": "国内影响分析",
+      "direction": "互联网工作",
+      "title": "DeepSeek 相关限制措施与跨境算力及访问议题",
+      "summary": "汇总围绕 DeepSeek 的限制与合规背景素材，补充国内影响分析阶段下该方向的可追溯文档来源。",
+      "pub_time": "2025-03-02 05:00:00",
+      "doc_ids": [
+        "oQVVzZ8BWgJiiDXMwu5X",
+        "iNqwVaABlPF1PWkxPkP1"
+      ],
+      "evidence_urls": [
+        "https://lahood.house.gov/news?ContentRecord_id=DF5C7AD2-F346-4994-B89D-BEC8BFF4A5EE",
+        "https://lahood.house.gov/news?ContentRecord_id=E0BD16EE-F829-4503-B8A5-B40EC23EF295"
+      ]
+    }
+  ]
+}

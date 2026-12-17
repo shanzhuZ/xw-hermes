@@ -5,6 +5,7 @@ hermes-agent/
 # 本地密钥和误生成目录
 .env
 **/.env
+**/firecrawl-proxy/keys.txt
 vmr --version/
 
 # 缓存与编辑器

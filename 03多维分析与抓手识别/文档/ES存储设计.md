@@ -17,7 +17,7 @@
 4. 公司自述、提案人表态、企业财报可以入图，但必须带 `material_nature`，由 04 打「自述」「表态」标签。
 5. 同一事件会重跑。每次分析生成一个 `run_id`，只有当前批次 `is_current=true`。
 6. 02 素材、03 结论分开存。证据索引保留来源链接、材料性质和摘录；分析结论不回写进 02 素材。
-7. 主键稳定：事件用 `事件简称`，实体用 02 的 `P001`/`O001`，关系用 `R01`，素材用 `M001`。未入名录主体另给 `U` 编号，不挤占名录 ID。
+7. 主键稳定：事件用 `事件简称`，实体用来自 02 名称列表后自编的 `P01`/`O01`，关系用 `R01`，素材用 02 的 `mat_001`。未入名录主体另给 `U` 编号，不挤占名录 ID。
 
 ## 二、建议索引
 
@@ -124,11 +124,11 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `material_id` | keyword | `M001` |
+| `material_id` | keyword | `mat_001` |
 | `cite_no` | integer | 报告引用号，`[1]` 对应 1 |
 | `title` | text + keyword | 标题 |
 | `stage` | keyword | 02 阶段标签 |
-| `direction_id` | keyword | `D01`–`D09` |
+| `direction_id` | keyword | 02 交付中的方向名，如 `互联网工作` |
 | `publish_date` | date | 发布时间 |
 | `source_org` | keyword | 来源机构 |
 | `source_url` | keyword | 来源链接 |
@@ -151,7 +151,7 @@
 | `time_end` | date | 结束时间 |
 | `time_text` | keyword | 原文时间，保留「2025-12-18 至 2026-12-08」 |
 | `fact_summary` | text | 事实要点 |
-| `evidence_ids` | keyword | `M001` |
+| `evidence_ids` | keyword | `mat_001` |
 | `evidence_urls` | keyword | 证据链接 |
 
 ### 12. `xw_sankey_edge`
@@ -176,7 +176,7 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `entity_id` | keyword | `P001` / `O001` / 未入名录 `U001` |
+| `entity_id` | keyword | `P01` / `O01` / 未入名录 `U01` |
 | `entity_type` | keyword | `person` / `org` |
 | `name` | text + keyword | 标准名 |
 | `aliases` | keyword | 别名 |
@@ -240,7 +240,7 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `direction_id` | keyword | `D01` |
+| `direction_id` | keyword | 02 方向名 |
 | `direction_name` | keyword | 方向名称 |
 | `is_placeholder` | boolean | 是否测试占位 |
 | `material_ids` | keyword | 覆盖素材 |

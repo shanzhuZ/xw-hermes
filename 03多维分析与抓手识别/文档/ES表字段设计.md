@@ -50,9 +50,9 @@
 | `event_id` | keyword | 内部主键，页面可不展示 | `AI_OVERWATCH` | 02 `事件简称` |
 | `display_title` | text + keyword | 大标题 | `AI OVERWATCH法案推进与对华算力封锁风险` | 本轮模型根据已获取信息写入 `入库.json` |
 | `event_name` | text + keyword | 详情页可用 | `AI OVERWATCH Act《人工智能监督法案》` | 02 `事件名称` |
-| `direction_tags` | keyword 数组 | 「方向」后的标签 | 列表页有展示，当前 02/03 数据无此字段 | 先存空数组，等上游给出 |
+| `direction_tags` | keyword 数组 | 「方向」后的标签 | 写入本轮 02 方向名单 | 02 `aggregated_materials.direction` 及方向命中中的方向名 |
 | `event_level` | integer | 「事件等级」 | 列表页展示为 `5`，当前 02/03 数据无此字段 | 先留空，等上游给出 |
-| `list_date` | date | 右上角日期 | `2026-12-08` | 02 `时间范围.当前节点` |
+| `list_date` | date | 右上角日期 | `2026-12-08` | 02 `current_hotspot.post_date` 的日期部分 |
 | `time_start` | date | 列表可不展示 | `2025-10-27` | 02 `时间范围.起点` |
 | `check_date` | date | 列表可不展示 | `2026-12-10` | 核查日期 |
 | `run_id` | keyword | 不展示 | 当前分析批次 | 03 入库批次 |
@@ -62,7 +62,7 @@
 说明：
 
 1. `display_title` 是列表展示名，`event_name` 是 02 正式事件名，两者分开存。
-2. `direction_tags`、`event_level` 先建字段。当前素材没有正式值，不编造。
+2. `direction_tags` 写入 02 方向名单。`event_level` 先建字段，当前没有正式值，不编造。
 3. 公共字段仍保留 `event_id`、`run_id`、`is_current`、`check_date`、`ingest_time`。
 
 ### 3. 六阶段卡片字段
@@ -213,7 +213,7 @@
 | `game_line` | keyword | 博弈线 | 如 `技术靶点` |
 | `tech_target` | text | 技术靶点说明 | 如许可申请、芯片数量 |
 | `item_tags` | keyword 数组 | 节点标签 | 底部标签 |
-| `evidence_ids` | keyword 数组 | 不直接展示 | 如 `M001` |
+| `evidence_ids` | keyword 数组 | 不直接展示 | 如 `mat_001` |
 | `claim_type` | keyword | 不直接展示 | `事实` / `推测` / `无法确认` |
 | `run_id` | keyword | 不展示 | 当前批次 |
 | `is_current` | boolean | 不展示 | 当前有效 |
@@ -226,7 +226,7 @@
 
 弹层节点按素材自身的 `阶段` 归入对应卡片，不把其他阶段节点塞进当前弹层。
 
-当前 03 的热点阶段素材是 M001–M003。列表页弹层样例里出现的 `2026-04-30` 提出 S.4456，按现有六阶段口径属于法案阶段，应写入 `stage_code=bill`，不写入热点弹层。
+热点弹层写入议题形成和当前进度节点，包括众议院主法案提出、委员会推进、提案人宣布纳入。提出 `S.4456` 按 03 六阶段口径属于法案阶段，应写入 `stage_code=bill`，不写入热点弹层。下面表格是页面字段样例，入库以本轮 `入库.json` 为准。
 
 ### 5. 当前样例：热点弹层节点
 
@@ -309,9 +309,9 @@
 | `star_score` | integer | 星级 | 详情页有展示，当前 03 无正式值，先留空 |
 | `star_chart_count` | integer | 星图数 | 详情页有展示，当前 03 无正式值，先留空 |
 | `importance_level` | keyword | 重要等级 | 高 |
-| `involved_directions` | keyword 数组 | 涉及方向 | 与列表 `direction_tags` 同源，当前先空 |
+| `involved_directions` | keyword 数组 | 涉及方向 | 与列表 `direction_tags` 同源，写入 02 方向名单 |
 
-`star_score`、`star_chart_count`、`involved_directions` 先建字段，不编造正式值。
+`star_score`、`star_chart_count` 先建字段，不编造正式值。`involved_directions` 写入 02 方向名单。
 
 ### 3. `stage_overviews` 六阶段长文
 
@@ -325,7 +325,7 @@
 | `claim_type` | keyword | 事实 / 推测 / 无法确认 |
 | `evidence_ids` | keyword 数组 | 支撑素材 |
 
-当前样例口径：
+当前样例口径（下列 `evidence_ids` 来自模拟 02 时期的展示样例；现在入库改用 02 的 `mat_` 编号，并以本轮 `入库.json` 为准）：
 
 | `stage_name` | `overview_text` 口径 | `evidence_ids` |
 |---|---|---|

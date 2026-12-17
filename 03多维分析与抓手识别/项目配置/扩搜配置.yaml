@@ -1,0 +1,13 @@
+# 本文件是项目侧的扩搜后端配置源。
+# 执行 应用配置.ps1 后，写入这一套 hermes-home，不改其他 Hermes 环境。
+# 本项目独立 Firecrawl 代理监听 3011，与 hermes-hq-test 的 3010 错开。
+
+backend: firecrawl
+api_url: http://127.0.0.1:3011
+api_key: proxy
+proxy_port: 3011
+mcp_command: D:/environment/node/node_cache/firecrawl-mcp.cmd
+# 本机访问外网走 7897。内网 Elasticsearch 和本机 Firecrawl 代理不走它。
+http_proxy: http://127.0.0.1:7897
+https_proxy: http://127.0.0.1:7897
+no_proxy: localhost,127.0.0.1,192.168.3.226

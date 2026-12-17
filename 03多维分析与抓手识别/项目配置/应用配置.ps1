@@ -1,7 +1,8 @@
 ﻿# 把项目配置应用到当前这一套 Hermes。
 # 1. 按 模型配置.yaml 写入 hermes-home\config.yaml
 # 2. 官方 DeepSeek 接口时，保证 hermes-home\.env 中有 DEEPSEEK_API_KEY
-# 3. 按 技能同步.yaml 把项目技能同步到 hermes-home\skills
+# 3. 按 扩搜配置.yaml 把本项目独立 Firecrawl 写入这一套 Hermes
+# 4. 按 技能同步.yaml 把项目技能同步到 hermes-home\skills
 # 用法：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File D:\AiProject\xw-hemres\03多维分析与抓手识别\项目配置\应用配置.ps1
 
@@ -13,6 +14,7 @@ $hermesHome = Join-Path $projectRoot "hermes-home"
 $hermesConfig = Join-Path $hermesHome "config.yaml"
 $modelFile = Join-Path $configDir "模型配置.yaml"
 $skillFile = Join-Path $configDir "技能同步.yaml"
+$searchFile = Join-Path $configDir "扩搜配置.yaml"
 
 function Read-SimpleYaml([string]$path) {
     $map = @{}
@@ -112,15 +114,16 @@ function Get-EnvValue([string]$path, [string]$name) {
     return ""
 }
 
-function Set-EnvValue([string]$path, [string]$name, [string]$value) {
+function Set-EnvValue([string]$path, [string]$name, [string]$value, [string]$comment = "") {
     $lines = @()
     if (Test-Path -LiteralPath $path) {
         $lines = [System.IO.File]::ReadAllLines($path)
     }
     $prefix = $name + "="
+    $commented = "# " + $prefix
     $found = $false
     for ($i = 0; $i -lt $lines.Count; $i++) {
-        if ($lines[$i].StartsWith($prefix)) {
+        if ($lines[$i].StartsWith($prefix) -or $lines[$i].StartsWith($commented)) {
             $lines[$i] = $prefix + $value
             $found = $true
             break
@@ -128,7 +131,9 @@ function Set-EnvValue([string]$path, [string]$name, [string]$value) {
     }
     if (-not $found) {
         $lines += ""
-        $lines += "# DeepSeek 官方 API，仅供当前这一套 Hermes 使用。"
+        if ($comment) {
+            $lines += $comment
+        }
         $lines += ($prefix + $value)
     }
     [System.IO.File]::WriteAllLines($path, $lines, [System.Text.UTF8Encoding]::new($false))
@@ -148,12 +153,105 @@ function Ensure-DeepSeekKey([string]$hermesHome, [hashtable]$model) {
     foreach ($src in $candidates) {
         $key = Get-EnvValue $src "DEEPSEEK_API_KEY"
         if ($key) {
-            Set-EnvValue $envPath "DEEPSEEK_API_KEY" $key
+            Set-EnvValue $envPath "DEEPSEEK_API_KEY" $key "# DeepSeek 官方 API，仅供当前这一套 Hermes 使用。"
             Write-Host "已写入当前环境的 DEEPSEEK_API_KEY"
             return
         }
     }
     throw "未找到 DEEPSEEK_API_KEY。请先在 hermes-home\.env 中配置官方 DeepSeek 密钥。"
+}
+
+function Set-YamlBlock([string[]]$lines, [string]$header, [string[]]$block) {
+    $start = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match ("^" + [regex]::Escape($header) + "\s*$")) {
+            $start = $i
+            break
+        }
+    }
+    if ($start -lt 0) {
+        $out = @($lines)
+        if ($out.Count -gt 0 -and $out[-1] -ne "") { $out += "" }
+        return @($out + $block)
+    }
+    $end = $start
+    for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match "^[^\s#]" -and $lines[$i] -notmatch "^\s*$") {
+            break
+        }
+        $end = $i
+    }
+    $before = @()
+    if ($start -gt 0) { $before = $lines[0..($start - 1)] }
+    $after = @()
+    if ($end + 1 -lt $lines.Count) { $after = $lines[($end + 1)..($lines.Count - 1)] }
+    return @($before + $block + $after)
+}
+
+function Ensure-FirecrawlConfig([string]$hermesHome, [string]$hermesConfig, [hashtable]$search) {
+    $envPath = Join-Path $hermesHome ".env"
+    $apiUrl = $search["api_url"]
+    $apiKey = $search["api_key"]
+    $backend = $search["backend"]
+    $mcpCmd = $search["mcp_command"]
+    if (-not $apiUrl) { throw "扩搜配置.yaml 缺少 api_url" }
+    if (-not $apiKey) { throw "扩搜配置.yaml 缺少 api_key" }
+    if (-not $backend) { $backend = "firecrawl" }
+    if (-not $mcpCmd) { throw "扩搜配置.yaml 缺少 mcp_command" }
+    if (-not (Test-Path -LiteralPath $mcpCmd)) {
+        throw "未找到 Firecrawl MCP 启动器: $mcpCmd"
+    }
+
+    Set-EnvValue $envPath "FIRECRAWL_API_URL" $apiUrl "# 本项目独立 Firecrawl 代理，仅供当前这一套 Hermes 使用。"
+    Set-EnvValue $envPath "FIRECRAWL_API_KEY" $apiKey
+    if ($search["http_proxy"]) {
+        Set-EnvValue $envPath "HTTP_PROXY" $search["http_proxy"] "# 本机外网代理。内网地址见 NO_PROXY。"
+    }
+    if ($search["https_proxy"]) {
+        Set-EnvValue $envPath "HTTPS_PROXY" $search["https_proxy"]
+    }
+    if ($search["no_proxy"]) {
+        Set-EnvValue $envPath "NO_PROXY" $search["no_proxy"]
+    }
+
+    $lines = [System.IO.File]::ReadAllLines($hermesConfig)
+    $webBlock = @(
+        "web:",
+        ("  backend: " + $backend),
+        ("  search_backend: " + $backend),
+        ("  extract_backend: " + $backend)
+    )
+    $lines = Set-YamlBlock $lines "web:" $webBlock
+
+    $mcpBlock = @(
+        "mcp_servers:",
+        "  firecrawl:",
+        "    enabled: true",
+        ("    command: " + $mcpCmd),
+        "    args: []",
+        "    env:",
+        "      FIRECRAWL_API_URL: `${FIRECRAWL_API_URL}",
+        "      FIRECRAWL_API_KEY: `${FIRECRAWL_API_KEY}",
+        "    supports_parallel_tool_calls: true",
+        "    timeout: 180",
+        "    connect_timeout: 60"
+    )
+    $hasLiveMcp = $false
+    foreach ($line in $lines) {
+        if ($line -match "^mcp_servers:\s*$") {
+            $hasLiveMcp = $true
+            break
+        }
+    }
+    if ($hasLiveMcp) {
+        $lines = Set-YamlBlock $lines "mcp_servers:" $mcpBlock
+    } else {
+        if ($lines.Count -gt 0 -and $lines[-1] -ne "") { $lines += "" }
+        $lines += $mcpBlock
+    }
+    [System.IO.File]::WriteAllLines($hermesConfig, $lines, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "已写入扩搜后端: $backend"
+    Write-Host "Firecrawl 地址: $apiUrl"
 }
 
 function Copy-SkillPackage([string]$source, [string]$destRoot) {
@@ -211,6 +309,12 @@ $lines = [System.IO.File]::ReadAllLines($hermesConfig)
 $lines = Set-ModelConfig $lines $model
 $lines = Set-ExternalSkillDir $lines $externalDirs
 [System.IO.File]::WriteAllLines($hermesConfig, $lines, [System.Text.UTF8Encoding]::new($false))
+
+if (-not (Test-Path -LiteralPath $searchFile)) {
+    throw "未找到扩搜配置: $searchFile"
+}
+$search = Read-SimpleYaml $searchFile
+Ensure-FirecrawlConfig $hermesHome $hermesConfig $search
 
 if (-not (Test-Path -LiteralPath $skillSrc)) {
     throw "未找到技能源目录: $skillSrc"

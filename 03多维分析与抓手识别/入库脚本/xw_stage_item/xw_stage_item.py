@@ -181,7 +181,14 @@ def build_docs(cfg, event_id):
         if stage_code not in STAGE_CODES:
             raise RuntimeError("stage_items 第 %s 条 stage_code 非法：%s" % (index + 1, stage_code))
         evidence_ids = item.get("evidence_ids") or []
-        if stage_code == "hotspot" and "M015" in evidence_ids:
+        topic_text = "%s %s" % (item.get("topic") or "", item.get("content") or "")
+        claim_type = item.get("claim_type") or ""
+        if claim_type not in ("事实", "推测", "无法确认"):
+            raise RuntimeError("stage_items 第 %s 条 claim_type 只能是 事实 / 推测 / 无法确认：%s" % (index + 1, claim_type))
+        if stage_code == "hotspot" and (
+            "M015" in evidence_ids
+            or ("S.4456" in topic_text and "提出" in topic_text)
+        ):
             raise RuntimeError("S.4456 这类法案节点不得写入热点弹层")
         sort_no = item.get("sort_no") or (stage_counts.get(stage_code, 0) + 1)
         stage_counts[stage_code] = max(stage_counts.get(stage_code, 0), int(sort_no))
@@ -209,7 +216,7 @@ def build_docs(cfg, event_id):
             "tech_target": item.get("tech_target") or "",
             "item_tags": item.get("item_tags") or [],
             "evidence_ids": evidence_ids,
-            "claim_type": item.get("claim_type") or "",
+            "claim_type": claim_type,
         }
         if DATE_RE.match(item_time):
             doc["item_time"] = item_time
