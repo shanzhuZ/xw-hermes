@@ -21,6 +21,14 @@ NO_PROXY = {"http": None, "https": None}
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 STAGE03_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 
+def _payload_io():
+    common_dir = os.path.join(STAGE03_DIR, "入库脚本", "公共")
+    if common_dir not in sys.path:
+        sys.path.insert(0, common_dir)
+    import payload_io
+    return payload_io
+
+
 def _stamp_from_task(task_id):
     """按 task_id 读取任务头 4 字段；查不到直接失败。"""
     common_dir = os.path.join(STAGE03_DIR, "入库脚本", "公共")
@@ -48,7 +56,6 @@ def _ensure_task_mapping(cfg):
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
 MAPPING_PATH = os.path.join(SCRIPT_DIR, "mapping.json")
 EVENT_INDEX = "xw_event_hermes"
-PAYLOAD_NAME = "入库.json"
 
 ALERT_LEVELS = ("紧急", "关注", "持续", "预测")
 CLAIM_TYPES = ("事实", "推测", "预测")
@@ -136,18 +143,6 @@ def create_index(cfg, recreate=False):
     print("已创建索引：%s" % cfg["index"])
 
 
-def payload_path(event_id):
-    return os.path.join(STAGE03_DIR, "输出", event_id, PAYLOAD_NAME)
-
-
-def load_payload(event_id):
-    path = payload_path(event_id)
-    if not os.path.isfile(path):
-        raise RuntimeError("找不到本轮入库载荷：%s。请先根据本轮模型获取的信息写出该文件，不要读取旧 JSON 或分析稿。" % path)
-    payload = load_json(path)
-    if not isinstance(payload, dict):
-        raise RuntimeError("入库载荷必须是 JSON 对象：%s" % path)
-    return payload
 
 
 def load_current_run_id(cfg, event_id):
@@ -175,8 +170,9 @@ def load_current_run_id(cfg, event_id):
     return run_id, src.get("check_date")
 
 
-def build_docs(cfg, event_id, task_id):
-    payload = load_payload(event_id)
+def build_docs(cfg, event_id, task_id, payload):
+    if not isinstance(payload, dict):
+        raise RuntimeError("入库载荷必须是 JSON 对象")
     stamp = _stamp_from_task(task_id)
     items = payload.get("alerts") or []
     if not isinstance(items, list) or not items:
@@ -292,11 +288,11 @@ def switch_current(cfg, event_id, doc_ids):
     )
 
 
-def ingest_event(cfg, event_id, task_id):
+def ingest_event(cfg, event_id, task_id, payload):
     if not index_exists(cfg):
         create_index(cfg, recreate=False)
     _ensure_task_mapping(cfg)
-    docs, run_id, event_id = build_docs(cfg, event_id, task_id)
+    docs, run_id, event_id = build_docs(cfg, event_id, task_id, payload)
     doc_ids = bulk_index(cfg, docs)
     switch_current(cfg, event_id, doc_ids)
     counts = {}
@@ -374,6 +370,7 @@ def main():
     parser.add_argument("event_id", nargs="?", help="事件简称")
     parser.add_argument("--task-id", default="", help="上游 task_id，ingest 必填，用于盖章")
     parser.add_argument("--recreate", action="store_true", help="create 时删除后重建")
+    _payload_io().add_payload_arguments(parser)
     args = parser.parse_args()
 
     cfg = load_config()
@@ -387,7 +384,8 @@ def main():
             raise RuntimeError("ingest 需要事件简称，例如 AI_OVERWATCH")
         if not args.task_id:
             raise RuntimeError("ingest 需要 --task-id（先由接口写入 xw_03_task）")
-        ingest_event(cfg, args.event_id, args.task_id)
+        payload = _payload_io().payload_from_args(args)
+        ingest_event(cfg, args.event_id, args.task_id, payload)
         return
     if args.command == "list":
         if not args.event_id:

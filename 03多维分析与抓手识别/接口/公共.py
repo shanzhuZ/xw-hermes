@@ -34,16 +34,8 @@ REQUIRED_02_KEYS = (
     "aggregated_materials",
 )
 
-# 当前仍按文件齐备判断产出；后续去文件化时只改这里
-OUTPUT_MARKERS = (
-    "步骤0.md",
-    "六阶段分析.md",
-    "九方向分析.md",
-    "抓手分析.md",
-    "专题研判报告.md",
-    "交接04.md",
-    "入库.json",
-)
+# 正式产出已改为只认 ES；本地文件扫描仅作兼容展示，不再作为完成条件
+OUTPUT_MARKERS = ()
 
 
 def now_text():

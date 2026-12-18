@@ -28,10 +28,10 @@ try:
 except ImportError:
     from urllib2 import Request, urlopen, HTTPError, URLError
 
-# 本地任务文件读写锁；同一时间只允许一个 03 在跑
+# 本地任务文件读写锁；可同时跑多个 03（每个 job 独立 session，不共享上下文）
 _jobs_lock = threading.Lock()
 _run_lock = threading.Lock()
-_active_job_id = None
+_active_job_ids = set()
 
 
 def job_path(job_id):
@@ -83,34 +83,32 @@ def mark_job(job_id, **fields):
 
 
 def finish_active(job_id):
-    global _active_job_id
     with _run_lock:
-        if _active_job_id == job_id:
-            _active_job_id = None
+        _active_job_ids.discard(job_id)
 
 
 def get_active_job_id():
-    return _active_job_id
+    """兼容旧调用：返回任意一个进行中的 job_id，没有则 None。"""
+    with _run_lock:
+        for job_id in _active_job_ids:
+            return job_id
+    return None
+
+
+def list_active_job_ids():
+    with _run_lock:
+        return list(_active_job_ids)
 
 
 def try_occupy_active(job_id):
-    """抢占当前执行槽；已被占用返回占用中的 job 信息。"""
-    global _active_job_id
+    """登记进行中任务。每任务独立 session（xw03-{job_id}），允许多任务并行。"""
     with _run_lock:
-        if _active_job_id:
-            current = load_job(_active_job_id) or {}
-            if current.get("status") in ("queued", "running"):
-                return False, {
-                    "job_id": _active_job_id,
-                    "事件简称": current.get("事件简称"),
-                    "task_id": current.get("task_id"),
-                }
-        _active_job_id = job_id
+        _active_job_ids.add(job_id)
         return True, None
 
 
 def output_status(event_name):
-    """扫描输出目录文件是否齐备。"""
+    """兼容扫描；正式完成条件已改为 ES 五表齐套，不再依赖本地 md/json。"""
     folder = output_dir(event_name)
     files = {}
     for name in OUTPUT_MARKERS:
@@ -118,7 +116,8 @@ def output_status(event_name):
     return {
         "输出目录": folder,
         "文件": files,
-        "产出齐全": all(files.values()),
+        "产出齐全": None,  # 不再用本地文件判断；完成看 完成校验 / ES
+        "说明": "正式产出只认 ES 五表，不再要求 md / 入库.json / 交接04",
     }
 
 

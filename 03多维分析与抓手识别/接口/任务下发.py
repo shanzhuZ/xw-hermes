@@ -122,8 +122,11 @@ def build_prompt(event_name, task_id, search_on):
     return (
         "请使用技能「多维分析与抓手识别」，根据素材目录 {event} 中的 02交付.json "
         "完成整轮 03。{search}事件简称用 {event}。本轮 task_id={task_id}。"
-        "业务表入库时必须使用该 task_id（例如 "
-        "python 入库脚本\\xw_event_hermes\\xw_event_hermes.py ingest {event} --task-id {task_id}），"
+        "正式产出只认 Elasticsearch 五表：禁止写输出目录 md、禁止写入库.json、禁止写交接04。"
+        "用临时 JSON 作 --payload，质检 PASS 后入库；业务表 ingest 必须带 "
+        "--task-id {task_id} 与 --payload <临时载荷>，例如 "
+        "python 入库脚本\\xw_event_hermes\\xw_event_hermes.py ingest {event} "
+        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_payload.json。"
         "不要编造 task_id，不要省略。"
     ).format(event=event_name, search=search_text, task_id=task_id)
 
@@ -158,15 +161,8 @@ def submit_job(body):
         return 503, {"ok": False, "error": "Hermes 网关未就绪", "gateway": health}
 
     job_id = "job_" + uuid.uuid4().hex[:16]
-    ok, occupied = try_occupy_active(job_id)
-    if not ok:
-        return 409, {
-            "ok": False,
-            "error": "已有 03 任务在执行",
-            "job_id": occupied.get("job_id"),
-            "事件简称": occupied.get("事件简称"),
-            "task_id": occupied.get("task_id"),
-        }
+    # 每任务独立 session（xw03-{job_id}），允许并行；登记进行中集合，不再互斥拦截
+    try_occupy_active(job_id)
 
     task_fields = extract_task_fields(delivery)
     task_id = task_fields["task_id"]
