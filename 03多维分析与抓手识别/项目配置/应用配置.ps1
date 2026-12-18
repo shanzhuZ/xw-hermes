@@ -2,7 +2,8 @@
 # 1. 按 模型配置.yaml 写入 hermes-home\config.yaml
 # 2. 官方 DeepSeek 接口时，保证 hermes-home\.env 中有 DEEPSEEK_API_KEY
 # 3. 按 扩搜配置.yaml 把本项目独立 Firecrawl 写入这一套 Hermes
-# 4. 按 技能同步.yaml 把项目技能同步到 hermes-home\skills
+# 4. 保证本套 Hermes 网关 API 可用，供 03 接口调用
+# 5. 按 技能同步.yaml 把项目技能同步到 hermes-home\skills
 # 用法：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File D:\AiProject\xw-hemres\03多维分析与抓手识别\项目配置\应用配置.ps1
 
@@ -254,6 +255,24 @@ function Ensure-FirecrawlConfig([string]$hermesHome, [string]$hermesConfig, [has
     Write-Host "Firecrawl 地址: $apiUrl"
 }
 
+function New-ApiServerKey {
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return (([System.BitConverter]::ToString($bytes) -replace "-", "").ToLowerInvariant())
+}
+
+function Ensure-ApiServerConfig([string]$hermesHome) {
+    $envPath = Join-Path $hermesHome ".env"
+    $key = Get-EnvValue $envPath "API_SERVER_KEY"
+    if (-not $key -or $key.Length -lt 16) {
+        $key = New-ApiServerKey
+        Set-EnvValue $envPath "API_SERVER_KEY" $key "# 本套 Hermes 网关 API 密钥，供 03 接口调用。不要对外展示。"
+    }
+    Set-EnvValue $envPath "API_SERVER_HOST" "127.0.0.1" "# 本套 Hermes 网关只监听本机。"
+    Set-EnvValue $envPath "API_SERVER_PORT" "8642"
+    Write-Host "已写入网关 API: http://127.0.0.1:8642"
+}
+
 function Copy-SkillPackage([string]$source, [string]$destRoot) {
     $skillFilePath = Join-Path $source "SKILL.md"
     if (-not (Test-Path -LiteralPath $skillFilePath)) {
@@ -315,6 +334,7 @@ if (-not (Test-Path -LiteralPath $searchFile)) {
 }
 $search = Read-SimpleYaml $searchFile
 Ensure-FirecrawlConfig $hermesHome $hermesConfig $search
+Ensure-ApiServerConfig $hermesHome
 
 if (-not (Test-Path -LiteralPath $skillSrc)) {
     throw "未找到技能源目录: $skillSrc"

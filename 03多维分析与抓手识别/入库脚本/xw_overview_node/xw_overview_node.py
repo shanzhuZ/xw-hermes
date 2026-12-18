@@ -1,0 +1,394 @@
+# -*- coding: utf-8 -*-
+"""xw_overview_node 建表、入库和概要关系图查询。"""
+
+from __future__ import print_function
+
+import argparse
+import json
+import os
+import re
+import sys
+from datetime import datetime
+
+import requests
+import urllib3
+import yaml
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# 内网 ES 不走本机 HTTP 代理，避免代理把 HTTPS 握手掐掉
+NO_PROXY = {"http": None, "https": None}
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+STAGE03_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
+MAPPING_PATH = os.path.join(SCRIPT_DIR, "mapping.json")
+EVENT_INDEX = "xw_event_hermes"
+PAYLOAD_NAME = "入库.json"
+
+COLUMN_CODES = ["us_actor", "keyword", "handle", "overseas", "domestic"]
+COLUMN_NAME_MAP = {
+    "us_actor": "美国主体",
+    "keyword": "中美博弈关键词",
+    "handle": "涉华事项/抓手",
+    "overseas": "境外影响",
+    "domestic": "国内影响",
+}
+GRAPH_LABELS = ("官方", "自述", "表态", "待核实")
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def load_json(path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def load_config():
+    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f) or {}
+    es = raw.get("es") or {}
+    host = os.environ.get("ES_LOGIN_HOST") or es.get("host") or "192.168.3.226"
+    port = int(os.environ.get("ES_LOGIN_PORT") or es.get("port") or 9201)
+    scheme = os.environ.get("ES_LOGIN_SCHEME") or es.get("scheme") or "https"
+    username = os.environ.get("ES_LOGIN_USERNAME") or es.get("username") or "elastic"
+    password = os.environ.get("ES_LOGIN_PASSWORD") or es.get("password") or ""
+    connect_timeout = int(es.get("connect-timeout") or 10000)
+    socket_timeout = int(es.get("socket-timeout") or 60000)
+    index_name = es.get("index") or "xw_overview_node"
+    return {
+        "base_url": "%s://%s:%s" % (scheme, host, port),
+        "username": username,
+        "password": password,
+        "timeout": (connect_timeout / 1000.0, socket_timeout / 1000.0),
+        "index": index_name,
+        "host": host,
+        "port": port,
+        "scheme": scheme,
+    }
+
+
+def es_request(cfg, method, path, body=None, expected=None, raw_body=None, content_type=None):
+    url = cfg["base_url"] + path
+    headers = {"Content-Type": content_type or "application/json"}
+    if raw_body is None:
+        data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
+    else:
+        data = raw_body
+    resp = requests.request(
+        method,
+        url,
+        data=data,
+        headers=headers,
+        auth=(cfg["username"], cfg["password"]),
+        timeout=cfg["timeout"],
+        verify=False,
+        proxies=NO_PROXY,
+    )
+    if expected is None:
+        expected = (200, 201)
+    if resp.status_code not in expected:
+        raise RuntimeError("ES %s %s 失败，HTTP %s：%s" % (method, path, resp.status_code, resp.text))
+    if not resp.text:
+        return {}
+    try:
+        return resp.json()
+    except ValueError:
+        return {"raw": resp.text}
+
+
+def index_exists(cfg):
+    url = cfg["base_url"] + "/" + cfg["index"]
+    resp = requests.head(
+        url,
+        auth=(cfg["username"], cfg["password"]),
+        timeout=cfg["timeout"],
+        verify=False,
+        proxies=NO_PROXY,
+    )
+    return resp.status_code == 200
+
+
+def create_index(cfg, recreate=False):
+    mapping = load_json(MAPPING_PATH)
+    if index_exists(cfg):
+        if not recreate:
+            print("索引已存在，跳过建表：%s" % cfg["index"])
+            return
+        es_request(cfg, "DELETE", "/" + cfg["index"], expected=(200,))
+        print("已删除旧索引：%s" % cfg["index"])
+    es_request(cfg, "PUT", "/" + cfg["index"], mapping, expected=(200,))
+    print("已创建索引：%s" % cfg["index"])
+
+
+def payload_path(event_id):
+    return os.path.join(STAGE03_DIR, "输出", event_id, PAYLOAD_NAME)
+
+
+def load_payload(event_id):
+    path = payload_path(event_id)
+    if not os.path.isfile(path):
+        raise RuntimeError("找不到本轮入库载荷：%s。请先根据本轮模型获取的信息写出该文件，不要读取旧 JSON 或分析稿。" % path)
+    payload = load_json(path)
+    if not isinstance(payload, dict):
+        raise RuntimeError("入库载荷必须是 JSON 对象：%s" % path)
+    return payload
+
+
+def load_current_run_id(cfg, event_id):
+    # 关系图跟随刚入库的事件当前批次
+    body = {
+        "query": {
+            "bool": {
+                "filter": [
+                    {"term": {"event_id": event_id}},
+                    {"term": {"is_current": True}},
+                ]
+            }
+        },
+        "size": 1,
+        "_source": ["run_id", "check_date"],
+    }
+    result = es_request(cfg, "POST", "/%s/_search" % EVENT_INDEX, body, expected=(200,))
+    hits = (((result.get("hits") or {}).get("hits")) or [])
+    if not hits:
+        raise RuntimeError("事件表没有当前批次，请先入库 xw_event_hermes：%s" % event_id)
+    src = hits[0].get("_source") or {}
+    run_id = src.get("run_id") or ""
+    if not run_id:
+        raise RuntimeError("当前事件批次缺少 run_id：%s" % event_id)
+    return run_id, src.get("check_date")
+
+
+def build_docs(cfg, event_id):
+    payload = load_payload(event_id)
+    items = payload.get("overview_nodes") or []
+    if not isinstance(items, list) or not items:
+        raise RuntimeError("入库载荷缺少 overview_nodes")
+    run_id, event_check_date = load_current_run_id(cfg, event_id)
+    check_date = payload.get("check_date") or event_check_date
+    now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    payload_event_id = payload.get("event_id") or event_id
+    if payload_event_id != event_id:
+        raise RuntimeError("入库载荷 event_id 与命令参数不一致：%s" % payload_event_id)
+
+    docs = []
+    seen_ids = []
+    column_counts = {}
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise RuntimeError("overview_nodes 第 %s 条不是对象" % (index + 1))
+        column_code = item.get("column_code") or ""
+        if column_code not in COLUMN_CODES:
+            raise RuntimeError("overview_nodes 第 %s 条 column_code 非法：%s" % (index + 1, column_code))
+        graph_label = item.get("graph_label") or ""
+        if graph_label not in GRAPH_LABELS:
+            raise RuntimeError(
+                "overview_nodes 第 %s 条 graph_label 只能是 官方 / 自述 / 表态 / 待核实：%s"
+                % (index + 1, graph_label)
+            )
+        sort_no = item.get("sort_no") or (column_counts.get(column_code, 0) + 1)
+        column_counts[column_code] = max(column_counts.get(column_code, 0), int(sort_no))
+        node_id = item.get("node_id") or ("%s_board_%02d" % (event_id, index + 1))
+        if node_id in seen_ids:
+            raise RuntimeError("overview_nodes 出现重复 node_id：%s" % node_id)
+        seen_ids.append(node_id)
+        card_title = item.get("card_title") or ""
+        card_summary = item.get("card_summary") or ""
+        if not card_title or not card_summary:
+            raise RuntimeError("overview_nodes 第 %s 条缺少 card_title 或 card_summary" % (index + 1))
+        doc = {
+            "node_id": node_id,
+            "event_id": event_id,
+            "run_id": run_id,
+            "is_current": False,
+            "check_date": check_date,
+            "ingest_time": now,
+            "column_code": column_code,
+            "column_name": item.get("column_name") or COLUMN_NAME_MAP.get(column_code),
+            "sort_no": int(sort_no),
+            "card_title": card_title,
+            "card_subtitle": item.get("card_subtitle") or "",
+            "card_summary": card_summary,
+            "card_tags": item.get("card_tags") or [],
+            "entity_id": item.get("entity_id") or "",
+            "evidence_ids": item.get("evidence_ids") or [],
+            "graph_label": graph_label,
+        }
+        card_date = item.get("card_date") or ""
+        if DATE_RE.match(card_date):
+            doc["card_date"] = card_date
+        docs.append(doc)
+    for code in COLUMN_CODES:
+        if column_counts.get(code, 0) <= 0:
+            raise RuntimeError("overview_nodes 缺少列：%s（%s）" % (code, COLUMN_NAME_MAP.get(code)))
+    return docs, run_id, event_id
+
+
+def bulk_index(cfg, docs):
+    lines = []
+    for doc in docs:
+        doc_id = "%s_%s_%s" % (doc["event_id"], doc["run_id"], doc["node_id"])
+        lines.append(json.dumps({"index": {"_index": cfg["index"], "_id": doc_id}}, ensure_ascii=False))
+        lines.append(json.dumps(doc, ensure_ascii=False))
+    raw_body = ("\n".join(lines) + "\n").encode("utf-8")
+    result = es_request(
+        cfg,
+        "POST",
+        "/_bulk?refresh=true",
+        raw_body=raw_body,
+        content_type="application/x-ndjson",
+        expected=(200,),
+    )
+    if result.get("errors"):
+        raise RuntimeError("批量写入失败：%s" % json.dumps(result, ensure_ascii=False)[:1000])
+    return ["%s_%s_%s" % (doc["event_id"], doc["run_id"], doc["node_id"]) for doc in docs]
+
+
+def switch_current(cfg, event_id, doc_ids):
+    # 先把新批次全部标成当前，再把同事件旧卡片改成非当前
+    for doc_id in doc_ids:
+        es_request(
+            cfg,
+            "POST",
+            "/%s/_update/%s?refresh=true" % (cfg["index"], doc_id),
+            {"doc": {"is_current": True}},
+            expected=(200,),
+        )
+    query = {
+        "query": {
+            "bool": {
+                "filter": [
+                    {"term": {"event_id": event_id}},
+                    {"term": {"is_current": True}},
+                ],
+                "must_not": [
+                    {"ids": {"values": doc_ids}},
+                ],
+            }
+        },
+        "script": {
+            "source": "ctx._source.is_current = false",
+            "lang": "painless",
+        },
+    }
+    es_request(
+        cfg,
+        "POST",
+        "/%s/_update_by_query?refresh=true" % cfg["index"],
+        query,
+        expected=(200,),
+    )
+
+
+def ingest_event(cfg, event_id):
+    if not index_exists(cfg):
+        create_index(cfg, recreate=False)
+    docs, run_id, event_id = build_docs(cfg, event_id)
+    doc_ids = bulk_index(cfg, docs)
+    switch_current(cfg, event_id, doc_ids)
+    counts = {}
+    for doc in docs:
+        counts[doc["column_code"]] = counts.get(doc["column_code"], 0) + 1
+    print("已入库：%s  run_id=%s  卡片 %s 张  %s" % (
+        event_id,
+        run_id,
+        len(docs),
+        " ".join(["%s=%s" % (code, counts.get(code, 0)) for code in COLUMN_CODES]),
+    ))
+
+
+def search_current(cfg, event_id, column_code=None):
+    filters = [
+        {"term": {"event_id": event_id}},
+        {"term": {"is_current": True}},
+    ]
+    if column_code:
+        filters.append({"term": {"column_code": column_code}})
+    body = {
+        "query": {"bool": {"filter": filters}},
+        "sort": [{"column_code": "asc"}, {"sort_no": "asc"}],
+        "size": 200,
+    }
+    result = es_request(cfg, "POST", "/%s/_search" % cfg["index"], body, expected=(200,))
+    return (((result.get("hits") or {}).get("hits")) or [])
+
+
+def list_current(cfg, event_id):
+    hits = search_current(cfg, event_id)
+    counts = {}
+    for hit in hits:
+        src = hit.get("_source") or {}
+        code = src.get("column_code") or ""
+        counts[code] = counts.get(code, 0) + 1
+    print("当前关系图卡片 %s 张" % len(hits))
+    for code in COLUMN_CODES:
+        print("%s %s %s" % (code, COLUMN_NAME_MAP.get(code), counts.get(code, 0)))
+    return hits
+
+
+def get_column(cfg, event_id, column_code):
+    if column_code not in COLUMN_CODES:
+        raise RuntimeError("column_code 只能是：%s" % " / ".join(COLUMN_CODES))
+    hits = search_current(cfg, event_id, column_code)
+    print("%s 当前卡片 %s 张" % (column_code, len(hits)))
+    rows = []
+    for hit in hits:
+        src = hit.get("_source") or {}
+        row = {
+            "node_id": src.get("node_id"),
+            "sort_no": src.get("sort_no"),
+            "card_title": src.get("card_title"),
+            "card_subtitle": src.get("card_subtitle"),
+            "card_date": src.get("card_date"),
+            "graph_label": src.get("graph_label"),
+            "entity_id": src.get("entity_id"),
+            "evidence_ids": src.get("evidence_ids"),
+        }
+        rows.append(row)
+        print("%s | %s | %s | %s | %s" % (
+            src.get("sort_no"),
+            src.get("card_date") or "",
+            src.get("card_title") or "",
+            src.get("graph_label") or "",
+            ",".join(src.get("evidence_ids") or []),
+        ))
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description="xw_overview_node 建表与入库")
+    parser.add_argument("command", choices=["create", "ingest", "list", "get"], help="create / ingest / list / get")
+    parser.add_argument("event_id", nargs="?", help="事件简称")
+    parser.add_argument("column_code", nargs="?", help="get 时的列代码")
+    parser.add_argument("--recreate", action="store_true", help="create 时删除后重建")
+    args = parser.parse_args()
+
+    cfg = load_config()
+    print("ES %s://%s:%s  index=%s" % (cfg["scheme"], cfg["host"], cfg["port"], cfg["index"]))
+
+    if args.command == "create":
+        create_index(cfg, recreate=args.recreate)
+        return
+    if args.command == "ingest":
+        if not args.event_id:
+            raise RuntimeError("ingest 需要事件简称，例如 AI_OVERWATCH")
+        ingest_event(cfg, args.event_id)
+        return
+    if args.command == "list":
+        if not args.event_id:
+            raise RuntimeError("list 需要事件简称，例如 AI_OVERWATCH")
+        list_current(cfg, args.event_id)
+        return
+    if args.command == "get":
+        if not args.event_id or not args.column_code:
+            raise RuntimeError("get 需要事件简称和列代码，例如 AI_OVERWATCH us_actor")
+        get_column(cfg, args.event_id, args.column_code)
+        return
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("失败：%s" % exc)
+        sys.exit(1)

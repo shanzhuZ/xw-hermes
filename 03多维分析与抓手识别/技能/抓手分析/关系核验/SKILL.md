@@ -1,7 +1,7 @@
 ---
 name: 关系核验
 description: "抓手第三步。核验关系主体、方向、时间和证据，区分已核验与待核实。"
-version: 1.3.0
+version: 1.4.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -21,7 +21,7 @@ metadata:
 - 本案直接行动、历史对照案例、未来情景，三类材料分开写。
 - 禁止编造链接、页码、票数、金额和人物职务。找不到就写「无法确认」。
 - 本步骤只写分析文件，不入库。入库由总入口在质检通过后执行。
-- 扩搜按 D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\扩搜规则.md 执行。用户未禁止时，先用 02 素材，再按额度补缺口；用户明确要求不扩搜时，不得搜索。先读步骤0的扩搜开关，以及扩搜记录中的已用次数；额度用完立即停止。扩搜开启时，搜索和打开网页都走 Firecrawl，按扩搜规则第五节执行。
+- 扩搜按 D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\扩搜规则.md 执行。默认禁止联网搜索，只根据 02 交付分析；02 没有的内容写「无法确认」。不得调用 web_search、web_extract、Firecrawl MCP、浏览器或 curl 打开网页。只有用户明确说「开启网上扩搜」时，才按扩搜规则补搜。先读步骤0的扩搜开关。
 
 ## 输入
 
@@ -37,6 +37,7 @@ metadata:
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}\抓手\主体角色归集.md`
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\素材\{事件简称}\02交付.json`
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\02交付读取.md`
+- `D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}\步骤0.md`
 
 没有关系抽取结果时，先执行技能「关系抽取」。
 

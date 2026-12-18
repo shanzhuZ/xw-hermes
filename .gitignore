@@ -6,6 +6,7 @@ hermes-agent/
 .env
 **/.env
 **/firecrawl-proxy/keys.txt
+03多维分析与抓手识别/接口/jobs/*.json
 vmr --version/
 
 # 缓存与编辑器

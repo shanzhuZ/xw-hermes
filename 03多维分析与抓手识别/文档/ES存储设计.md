@@ -1,6 +1,6 @@
 # 03 成果 Elasticsearch 存储设计
 
-本文定存储方案。事件表 `xw_event_hermes` 由 `入库脚本\xw_event_hermes` 写入，弹层表 `xw_stage_item` 由 `入库脚本\xw_stage_item` 写入，其他索引后续再入库。字段按 04 四个 Agent 的读取需要来设计：
+本文定存储方案。事件表 `xw_event_hermes`、弹层表 `xw_stage_item`、概要关系图表 `xw_overview_node`、预警表 `xw_alert`、要素关系清单表 `xw_element_item` 已有入库脚本；其他索引后续再入库。字段按 04 四个 Agent 的读取需要来设计：
 
 - 桑基图生成：阶段、事件节点、有证据支持的承接关系
 - 组织人员清单：组织、人员、事件角色、公开行为、所属阶段、证据链接
@@ -300,8 +300,11 @@
 2. 写入证据、实体、关系、桑基节点和边、方向、调查卡、待核查问题。
 3. 写 `xw_event_hermes`。文档 `_id` 用 `{event_id}_{run_id}`。
 4. 写 `xw_stage_item`。文档 `_id` 用 `{event_id}_{run_id}_{item_id}`。
-5. 同一 `event_id` 的旧批次改成 `is_current=false`，新批次改成 `true`。
-6. 失败则整批不切换当前标记，避免 04 读到一半新一半旧。
+5. 写 `xw_overview_node`。文档 `_id` 用 `{event_id}_{run_id}_{node_id}`。
+6. 写 `xw_alert`。文档 `_id` 用 `{event_id}_{run_id}_{alert_id}`。
+7. 写 `xw_element_item`。文档 `_id` 用 `{event_id}_{run_id}_{element_id}`。
+8. 同一 `event_id` 的旧批次改成 `is_current=false`，新批次改成 `true`。
+9. 失败则整批不切换当前标记，避免 04 读到一半新一半旧。
 
 ## 六、先不要这样存
 

@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "alert_id": { "type": "keyword" },
+      "event_id": { "type": "keyword" },
+      "run_id": { "type": "keyword" },
+      "is_current": { "type": "boolean" },
+      "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "sort_no": { "type": "integer" },
+      "alert_level": { "type": "keyword" },
+      "alert_title": { "type": "text" },
+      "alert_content": { "type": "text" },
+      "track_action": { "type": "text" },
+      "evidence_ids": { "type": "keyword" },
+      "claim_type": { "type": "keyword" }
+    }
+  }
+}

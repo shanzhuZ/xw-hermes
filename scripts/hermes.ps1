@@ -33,7 +33,8 @@ try {
         Write-Host "Firecrawl 代理已就绪: $firecrawlHealth"
     }
 } catch {
-    Write-Host "Firecrawl 代理未启动。扩搜前请先运行:"
+    Write-Host "Firecrawl 代理未启动。03 默认不联网搜索，不必先启动它。"
+    Write-Host "只有开启网上扩搜时，才运行:"
     Write-Host "powershell -NoProfile -ExecutionPolicy Bypass -File `"$root\03多维分析与抓手识别\项目配置\firecrawl-proxy\start.ps1`""
 }
 

@@ -1,7 +1,7 @@
 ---
 name: 多维分析与抓手识别
 description: "03总入口。确认事件后，依次调用六阶段分析、九方向分析、抓手分析，再写专题研判报告和交接04材料。质检通过后入库事件表和弹层表。"
-version: 1.9.0
+version: 1.10.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -37,7 +37,7 @@ metadata:
 - 禁止编造链接、页码、票数、金额和人物职务。找不到就写「无法确认」。
 - 步骤 0 到步骤 5 只写文件，不写数据库。禁止在六阶段、九方向、抓手、报告或交接过程中入库。
 - 只有步骤 6 质检结果为 PASS 后，才执行步骤 7 入库。质检 FAIL 时先改文件并重跑质检，不得入库。
-- 扩搜按 `references/扩搜规则.md` 执行。用户未禁止时，先用 02 素材，再按额度补缺口；用户明确要求不扩搜时，不得搜索。扩搜开启时，关键词检索和打开原文都走本项目 Firecrawl：先用 `web_search` / `web_extract`，失败再改 Firecrawl MCP。不得改用 Bing、DuckDuckGo、Google。
+- 扩搜按 `references/扩搜规则.md` 执行。默认禁止联网搜索，只根据 02 交付分析；02 没有的内容写「无法确认」。不得调用 `web_search`、`web_extract`、Firecrawl MCP、浏览器或 curl 打开网页。只有用户明确说「开启网上扩搜」时，才按扩搜规则补搜。
 
 - 每步以「步骤X：…」呈现，不可跳步。
 
@@ -52,9 +52,9 @@ metadata:
 | 4 | 按参考报告体例写成专题研判 | `专题研判报告.md` |
 | 5 | 写出给 04 使用的交接材料 | `交接04.md` |
 | 6 | 执行技能「xw-03-output-qa」 | 质检结果必须为 PASS |
-| 7 | 根据本轮信息写出 `入库.json`，再入库事件表和弹层表 | `入库.json`、Elasticsearch `xw_event_hermes`、`xw_stage_item` |
+| 7 | 根据本轮信息写出 `入库.json`，再入库事件表、弹层表、概要关系图、预警表和要素关系清单 | `入库.json`、Elasticsearch `xw_event_hermes`、`xw_stage_item`、`xw_overview_node`、`xw_alert`、`xw_element_item` |
 
-扩搜开启时，步骤 0 到步骤 3 还要维护 `扩搜记录.md`。步骤 4、步骤 5、步骤 6、步骤 7 不再新搜。
+默认扩搜关闭，不写 `扩搜记录.md`。只有用户明确开启网上扩搜时，步骤 0 到步骤 3 才维护 `扩搜记录.md`。步骤 4、步骤 5、步骤 6、步骤 7 不再新搜。
 
 输出目录固定为：
 
@@ -71,8 +71,8 @@ metadata:
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-output-qa\scripts\load_02.py" "D:\AiProject\xw-hemres\03多维分析与抓手识别\素材\{事件简称}"
 ```
 
-把打印结果原样写入步骤0。扩搜开启时，只按 `references/扩搜规则.md` 的缺口和额度补搜，素材来源写「两者并用」。扩搜关闭时，不搜索，素材没有的内容写「无法确认」。只有该目录没有 02 交付文件时，才改用公开检索，并在结论中写明「素材目录为空，本次使用公开检索」。不要再读 `事件.json`、`实体.json`、`方向.json`、`素材.json`。
-3. 创建输出目录，包括 `六阶段\`、`抓手\`、`调查卡\`。扩搜开启时同时创建 `扩搜记录.md`。目标目录已有旧稿时，按本批 02 交付重写，并在步骤0注明。
+把打印结果原样写入步骤0。默认扩搜关闭，不搜索，素材来源写「02归集」，素材没有的内容写「无法确认」。只有用户明确开启网上扩搜时，才按 `references/扩搜规则.md` 的缺口和额度补搜，素材来源写「两者并用」。该目录没有 02 交付文件且扩搜关闭时，停止分析并写明素材不足，不得改用公开检索。不要再读 `事件.json`、`实体.json`、`方向.json`、`素材.json`。
+3. 创建输出目录，包括 `六阶段\`、`抓手\`、`调查卡\`。只有扩搜开启时才创建 `扩搜记录.md`。目标目录已有旧稿时，按本批 02 交付重写，并在步骤0注明。扩搜关闭时，删除上一轮留下的 `扩搜记录.md`。不要回读旧稿全文来补事实。
 4. 把步骤0结论写入 `步骤0.md`。步骤0还要写：事件五要素、`load_02.py` 打印的素材总数与阶段/方向计数、02 方向名单、列表日期、02 未单列但 03 仍要写的阶段、可采信链接、主题不符被剔除的链接、归集原文状态、主体名称缺口、输出目录状态、扩搜开关。
 
 ```
@@ -83,8 +83,8 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-out
 核心主张:
 涉华对象:
 素材来源: 02归集|公开检索|两者并用
-扩搜开关: 开启|关闭
-扩搜额度: 整轮24
+扩搜开关: 关闭
+扩搜额度: 0
 输出目录:
 ```
 
@@ -94,7 +94,7 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-out
 
 ## 步骤 4
 
-按 `references/报告模板.md` 成稿。本步骤不再新搜。摘要里六个阶段都要有【事实】，有抓手的阶段写【抓手】和【应对策略】。正文六章的标题和小节写法对齐参考报告。02 素材引用用 `[n]` 对应 `mat_00n`：`mat_001` 写成 `[1]`。扩搜材料另标 `[S001]`，文末单列扩搜引用资料。编号与正文上标对应。主题不符的 02 检索链接不得写入引用资料。归集链接不可用时，`[n]` 条目改写 02 可采信链接或本轮扩搜原文链接。
+按 `references/报告模板.md` 成稿。本步骤不再新搜。摘要里六个阶段都要有【事实】，有抓手的阶段写【抓手】和【应对策略】。正文六章的标题和小节写法对齐参考报告。02 素材引用用 `[n]` 对应 `mat_00n`：`mat_001` 写成 `[1]`。默认扩搜关闭时，不写 `[S001]`，也不写「扩搜引用资料」。只有本轮扩搜开启时，扩搜材料才另标 `[S001]`，文末单列扩搜引用资料。编号与正文上标对应。主题不符的 02 检索链接不得写入引用资料。归集链接不可用时，`[n]` 条目改写 02 可采信链接；扩搜开启且已拿到原文时，也可改写本轮扩搜原文链接。
 
 报告第一行必须是：
 
@@ -131,7 +131,7 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-out
 
 `D:\AiProject\xw-hemres\03多维分析与抓手识别\输出\{事件简称}\入库.json`
 
-这份文件必须覆盖本轮事件展示字段、六张 `stage_cards`、六条 `stage_overviews` 和全部 `stage_items`。禁止复用上一轮 `入库.json`，禁止读取旧展示 JSON，禁止让入库脚本去解析 Markdown 分析稿。没有正式值的字段保持空，不编造。
+这份文件必须覆盖本轮事件展示字段、六张 `stage_cards`、六条 `stage_overviews`、全部 `stage_items`、`overview_nodes`、`alerts` 和 `element_items`。禁止复用上一轮 `入库.json`，禁止读取旧展示 JSON，禁止让入库脚本去解析 Markdown 分析稿。没有正式值的字段保持空，不编造。
 
 然后执行：
 
@@ -141,8 +141,15 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_eve
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" ingest {事件简称}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" list {事件简称}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" get {事件简称} hotspot
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_overview_node\xw_overview_node.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_overview_node\xw_overview_node.py" list {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_alert\xw_alert.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_alert\xw_alert.py" get {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" list {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" get {事件简称}
 ```
 
-事件表 `ingest` 会在索引不存在时先建表，并生成本轮新的 `run_id`。写入成功后必须再跑 `get`，确认读到的是当前批次，且 `stage_cards`、`stage_overviews` 都是 6 条。事件表成功后，再入弹层表。弹层按本轮 `stage_items` 写入，S.4456 这类法案节点不得写入热点弹层。弹层 `list` 要看到六个阶段都有节点；再 `get` 热点，确认节点按时间排列。入库失败时不得改 `is_current`，也不得把失败写成已完成。
+事件表 `ingest` 会在索引不存在时先建表，并生成本轮新的 `run_id`。写入成功后必须再跑 `get`，确认读到的是当前批次，且 `stage_cards`、`stage_overviews` 都是 6 条。事件表成功后，再入弹层表、概要关系图、预警表和要素关系清单。弹层按本轮 `stage_items` 写入，S.4456 这类法案节点不得写入热点弹层。弹层 `list` 要看到六个阶段都有节点；再 `get` 热点，确认节点按时间排列。关系图五列都要有卡片；预警按 `sort_no` 可读回；清单按 `item_time`、`sort_no` 可读回。入库失败时不得改 `is_current`，也不得把失败写成已完成。
 
-`direction_tags`、`involved_directions` 写入本轮 02 方向名单。`event_level`、`star_score`、`star_chart_count` 没有正式值时保持空。`list_date` 取 02 热点 `post_date` 的日期。弹层的 `keywords`、`game_line`、`tech_target` 没有正式词典时也保持空，不编造。完成汇报里写明：质检结果、是否已入库、`run_id`、弹层各阶段节点数。
+`direction_tags`、`involved_directions` 写入本轮 02 方向名单。`event_level`、`star_score`、`star_chart_count` 没有正式值时保持空。`list_date` 取 02 热点 `post_date` 的日期。弹层的 `keywords`、`game_line`、`tech_target` 没有正式词典时也保持空，不编造。清单行的 `direction_tags`、`star_score` 同样没有正式值时保持空。完成汇报里写明：质检结果、是否已入库、`run_id`、弹层各阶段节点数、关系图卡片数、预警条数、清单条数。

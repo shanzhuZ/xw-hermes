@@ -1,0 +1,40 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "element_id": { "type": "keyword" },
+      "event_id": { "type": "keyword" },
+      "run_id": { "type": "keyword" },
+      "is_current": { "type": "boolean" },
+      "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "sort_no": { "type": "integer" },
+      "item_time": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "item_time_text": { "type": "keyword" },
+      "subject_name": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "subject_subtitle": { "type": "text" },
+      "stage_code": { "type": "keyword" },
+      "stage_name": { "type": "keyword" },
+      "element_type": { "type": "keyword" },
+      "action": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "content": { "type": "text" },
+      "direction_tags": { "type": "keyword" },
+      "star_score": { "type": "integer" },
+      "entity_ids": { "type": "keyword" },
+      "relation_id": { "type": "keyword" },
+      "handle_id": { "type": "keyword" },
+      "evidence_ids": { "type": "keyword" },
+      "claim_type": { "type": "keyword" },
+      "graph_label": { "type": "keyword" }
+    }
+  }
+}

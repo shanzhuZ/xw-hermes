@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "node_id": { "type": "keyword" },
+      "event_id": { "type": "keyword" },
+      "run_id": { "type": "keyword" },
+      "is_current": { "type": "boolean" },
+      "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "column_code": { "type": "keyword" },
+      "column_name": { "type": "keyword" },
+      "sort_no": { "type": "integer" },
+      "card_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "card_subtitle": { "type": "text" },
+      "card_summary": { "type": "text" },
+      "card_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "card_tags": { "type": "keyword" },
+      "entity_id": { "type": "keyword" },
+      "evidence_ids": { "type": "keyword" },
+      "graph_label": { "type": "keyword" }
+    }
+  }
+}

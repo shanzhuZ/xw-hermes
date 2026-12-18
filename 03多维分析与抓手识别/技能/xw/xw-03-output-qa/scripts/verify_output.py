@@ -69,6 +69,8 @@ def main(out_dir, mat_dir):
                 errors.append("扩搜记录已用次数与表格行数不一致: %s / %d" % (used_m.group(1), search_count))
     else:
         info.append("扩搜关闭或旧稿未开扩搜")
+        if os.path.exists(rec_path):
+            errors.append("扩搜关闭时不得保留 扩搜记录.md")
 
     rp = os.path.join(out_dir, "专题研判报告.md")
     if os.path.exists(rp):
@@ -218,6 +220,100 @@ def main(out_dir, mat_dir):
                     errors.append("热点弹层缺少主法案提出节点")
                 if ("纳入" not in joined) and ("NDAA" not in joined) and ("宣布" not in joined):
                     errors.append("热点弹层缺少提案人宣布纳入节点")
+
+            overview_nodes = payload.get("overview_nodes")
+            if overview_nodes is not None:
+                if not isinstance(overview_nodes, list) or not overview_nodes:
+                    errors.append("overview_nodes 不能为空")
+                else:
+                    allowed_cols = {"us_actor", "keyword", "handle", "overseas", "domestic"}
+                    allowed_labels = {"官方", "自述", "表态", "待核实"}
+                    cols = set()
+                    for idx, item in enumerate(overview_nodes):
+                        if not isinstance(item, dict):
+                            errors.append("overview_nodes 第 %s 条不是对象" % (idx + 1))
+                            break
+                        code = item.get("column_code") or ""
+                        if code not in allowed_cols:
+                            errors.append("overview_nodes column_code 非法: %s" % code)
+                            break
+                        cols.add(code)
+                        label = item.get("graph_label") or ""
+                        if label not in allowed_labels:
+                            errors.append("overview_nodes graph_label 非法: %s" % label)
+                            break
+                        if not str(item.get("card_title") or "").strip() or not str(item.get("card_summary") or "").strip():
+                            errors.append("overview_nodes 缺少 card_title 或 card_summary")
+                            break
+                    missing_cols = sorted(allowed_cols - cols)
+                    if missing_cols:
+                        errors.append("overview_nodes 缺少列: %s" % "、".join(missing_cols))
+                    else:
+                        info.append("关系图卡片 %d 张；五列齐全" % len(overview_nodes))
+
+            alerts = payload.get("alerts")
+            if alerts is not None:
+                if not isinstance(alerts, list) or not alerts:
+                    errors.append("alerts 不能为空")
+                else:
+                    allowed_levels = {"紧急", "关注", "持续", "预测"}
+                    allowed_claims = {"事实", "推测", "预测"}
+                    for idx, item in enumerate(alerts):
+                        if not isinstance(item, dict):
+                            errors.append("alerts 第 %s 条不是对象" % (idx + 1))
+                            break
+                        level = item.get("alert_level") or ""
+                        if level not in allowed_levels:
+                            errors.append("alerts alert_level 非法: %s" % level)
+                            break
+                        claim = item.get("claim_type") or ""
+                        if claim not in allowed_claims:
+                            errors.append("alerts claim_type 非法: %s" % claim)
+                            break
+                        if not str(item.get("alert_content") or "").strip() or not str(item.get("track_action") or "").strip():
+                            errors.append("alerts 缺少 alert_content 或 track_action")
+                            break
+                    else:
+                        info.append("预警 %d 条" % len(alerts))
+
+            element_items = payload.get("element_items")
+            if element_items is not None:
+                if not isinstance(element_items, list) or not element_items:
+                    errors.append("element_items 不能为空")
+                else:
+                    allowed_stages = {"hotspot", "source", "bill", "handoff", "overseas", "domestic"}
+                    allowed_types = {"政治力量", "美国主体", "涉华事项"}
+                    allowed_claims = {"事实", "推测", "无法确认"}
+                    allowed_labels = {"官方", "自述", "表态", "待核实"}
+                    for idx, item in enumerate(element_items):
+                        if not isinstance(item, dict):
+                            errors.append("element_items 第 %s 条不是对象" % (idx + 1))
+                            break
+                        code = item.get("stage_code") or ""
+                        if code not in allowed_stages:
+                            errors.append("element_items stage_code 非法: %s" % code)
+                            break
+                        etype = item.get("element_type") or ""
+                        if etype not in allowed_types:
+                            errors.append("element_items element_type 非法: %s" % etype)
+                            break
+                        claim = item.get("claim_type") or ""
+                        if claim not in allowed_claims:
+                            errors.append("element_items claim_type 非法: %s" % claim)
+                            break
+                        label = item.get("graph_label") or ""
+                        if label not in allowed_labels:
+                            errors.append("element_items graph_label 非法: %s" % label)
+                            break
+                        if (
+                            not str(item.get("subject_name") or "").strip()
+                            or not str(item.get("action") or "").strip()
+                            or not str(item.get("content") or "").strip()
+                        ):
+                            errors.append("element_items 缺少 subject_name / action / content")
+                            break
+                    else:
+                        info.append("要素清单 %d 条" % len(element_items))
 
     for line in info:
         print("[INFO]", line)

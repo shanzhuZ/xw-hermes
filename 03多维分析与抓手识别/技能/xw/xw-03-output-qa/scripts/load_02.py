@@ -122,28 +122,36 @@ def inventory(data):
     mats = data.get("aggregated_materials") or []
     by_stage, by_dir = {}, {}
     mids = []
+    def norm_dirs(value):
+        if isinstance(value, (list, tuple)):
+            return [str(v) for v in value if v]
+        if value:
+            return [str(value)]
+        return []
+
     for m in mats:
         mid = m.get("material_id") or ""
         if mid:
             mids.append(mid)
         stage = map_stage(m.get("stage"))
-        direction = m.get("direction") or "?"
+        dirs = norm_dirs(m.get("direction"))
         by_stage[stage] = by_stage.get(stage, 0) + 1
-        by_dir[direction] = by_dir.get(direction, 0) + 1
+        for direction in dirs or ["?"]:
+            by_dir[direction] = by_dir.get(direction, 0) + 1
 
     directions = []
     seen_dir = set()
     for m in mats:
-        d = m.get("direction")
-        if d and d not in seen_dir:
-            seen_dir.add(d)
-            directions.append(d)
-    for stage in data.get("six_stage_dissection") or []:
-        for match in stage.get("nine_direction_matches") or []:
-            d = match.get("direction")
-            if d and d not in seen_dir:
+        for d in norm_dirs(m.get("direction")):
+            if d not in seen_dir:
                 seen_dir.add(d)
                 directions.append(d)
+    for stage in data.get("six_stage_dissection") or []:
+        for match in stage.get("nine_direction_matches") or []:
+            for d in norm_dirs(match.get("direction")):
+                if d and d not in seen_dir:
+                    seen_dir.add(d)
+                    directions.append(d)
         for belong in stage.get("belonging_data") or []:
             for d in belong.get("event_direction") or []:
                 if d and d not in seen_dir:
