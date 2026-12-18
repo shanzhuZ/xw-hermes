@@ -21,6 +21,31 @@ NO_PROXY = {"http": None, "https": None}
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 STAGE03_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+
+def _stamp_from_task(task_id):
+    """按 task_id 读取任务头 4 字段；查不到直接失败。"""
+    common_dir = os.path.join(STAGE03_DIR, "入库脚本", "公共")
+    if common_dir not in sys.path:
+        sys.path.insert(0, common_dir)
+    import task_stamp
+    return task_stamp.get_task_stamp(task_id)
+
+
+def _ensure_task_mapping(cfg):
+    """给已存在索引追加任务头字段 mapping。"""
+    props = {
+        "task_id": {"type": "keyword"},
+        "title": {"type": "text", "fields": {"keyword": {"type": "keyword", "ignore_above": 256}}},
+        "keyword_list": {"type": "keyword"},
+        "entity_disambiguation": {"type": "object", "enabled": True},
+    }
+    if not index_exists(cfg):
+        return
+    try:
+        es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
+    except Exception as exc:
+        print("追加 task 字段 mapping 跳过/失败：%s" % exc)
+
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
 MAPPING_PATH = os.path.join(SCRIPT_DIR, "mapping.json")
 PAYLOAD_NAME = "入库.json"
@@ -270,8 +295,9 @@ def next_run_id(cfg, event_id):
     return "%s%02d" % (prefix, seq)
 
 
-def build_doc(event_id, run_id):
+def build_doc(event_id, run_id, task_id):
     payload = load_payload(event_id)
+    stamp = _stamp_from_task(task_id)
     now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
     stage_cards = check_stage_list(payload.get("stage_cards") or [], "stage_cards")
     stage_overviews = check_stage_list(payload.get("stage_overviews") or [], "stage_overviews")
@@ -303,6 +329,10 @@ def build_doc(event_id, run_id):
 
     doc = {
         "event_id": payload.get("event_id") or event_id,
+        "task_id": stamp["task_id"],
+        "title": stamp["title"],
+        "keyword_list": stamp["keyword_list"],
+        "entity_disambiguation": stamp["entity_disambiguation"],
         "run_id": run_id,
         "is_current": False,
         "check_date": payload.get("check_date"),
@@ -380,11 +410,12 @@ def switch_current(cfg, event_id, doc_id):
     )
 
 
-def ingest_event(cfg, event_id):
+def ingest_event(cfg, event_id, task_id):
     if not index_exists(cfg):
         create_index(cfg, recreate=False)
+    _ensure_task_mapping(cfg)
     run_id = next_run_id(cfg, event_id)
-    doc = build_doc(event_id, run_id)
+    doc = build_doc(event_id, run_id, task_id)
     doc_id = "%s_%s" % (doc["event_id"], doc["run_id"])
     es_request(
         cfg,
@@ -394,8 +425,9 @@ def ingest_event(cfg, event_id):
         expected=(200, 201),
     )
     switch_current(cfg, doc["event_id"], doc_id)
-    print("已入库：%s  _id=%s  handle_count=%s  verified=%s  pending=%s" % (
+    print("已入库：%s  task_id=%s  _id=%s  handle_count=%s  verified=%s  pending=%s" % (
         doc["event_id"],
+        doc.get("task_id"),
         doc_id,
         doc.get("handle_count"),
         doc.get("verified_relation_count"),
@@ -477,6 +509,7 @@ def main():
     parser = argparse.ArgumentParser(description="xw_event_hermes 建表与入库")
     parser.add_argument("command", choices=["create", "ingest", "list", "get"], help="create / ingest / list / get")
     parser.add_argument("event_id", nargs="?", help="事件简称，ingest 和 get 需要")
+    parser.add_argument("--task-id", default="", help="上游 task_id，ingest 必填，用于盖章")
     parser.add_argument("--recreate", action="store_true", help="create 时删除后重建")
     args = parser.parse_args()
 
@@ -489,7 +522,9 @@ def main():
     if args.command == "ingest":
         if not args.event_id:
             raise RuntimeError("ingest 需要事件简称，例如 AI_OVERWATCH")
-        ingest_event(cfg, args.event_id)
+        if not args.task_id:
+            raise RuntimeError("ingest 需要 --task-id（先由接口写入 xw_03_task）")
+        ingest_event(cfg, args.event_id, args.task_id)
         return
     if args.command == "list":
         list_current(cfg)

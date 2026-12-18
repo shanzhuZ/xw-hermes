@@ -135,17 +135,19 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-out
 
 然后执行：
 
+用户或接口会给出本轮 `task_id`。所有业务表入库都必须带同一 `--task-id`，脚本会从 `xw_03_task` 读取 `title` / `keyword_list` / `entity_disambiguation` 盖章；不要把这 4 个字段写进 `入库.json` 兜底，也不要编造 `task_id`。
+
 ```text
-python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_event_hermes\xw_event_hermes.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_event_hermes\xw_event_hermes.py" ingest {事件简称} --task-id {task_id}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_event_hermes\xw_event_hermes.py" get {事件简称}
-python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" ingest {事件简称} --task-id {task_id}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" list {事件简称}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_stage_item\xw_stage_item.py" get {事件简称} hotspot
-python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_overview_node\xw_overview_node.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_overview_node\xw_overview_node.py" ingest {事件简称} --task-id {task_id}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_overview_node\xw_overview_node.py" list {事件简称}
-python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_alert\xw_alert.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_alert\xw_alert.py" ingest {事件简称} --task-id {task_id}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_alert\xw_alert.py" get {事件简称}
-python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" ingest {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" ingest {事件简称} --task-id {task_id}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" list {事件简称}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" get {事件简称}
 ```

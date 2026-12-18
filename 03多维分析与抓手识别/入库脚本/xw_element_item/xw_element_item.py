@@ -21,6 +21,31 @@ NO_PROXY = {"http": None, "https": None}
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 STAGE03_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+
+def _stamp_from_task(task_id):
+    """按 task_id 读取任务头 4 字段；查不到直接失败。"""
+    common_dir = os.path.join(STAGE03_DIR, "入库脚本", "公共")
+    if common_dir not in sys.path:
+        sys.path.insert(0, common_dir)
+    import task_stamp
+    return task_stamp.get_task_stamp(task_id)
+
+
+def _ensure_task_mapping(cfg):
+    """给已存在索引追加任务头字段 mapping。"""
+    props = {
+        "task_id": {"type": "keyword"},
+        "title": {"type": "text", "fields": {"keyword": {"type": "keyword", "ignore_above": 256}}},
+        "keyword_list": {"type": "keyword"},
+        "entity_disambiguation": {"type": "object", "enabled": True},
+    }
+    if not index_exists(cfg):
+        return
+    try:
+        es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
+    except Exception as exc:
+        print("追加 task 字段 mapping 跳过/失败：%s" % exc)
+
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
 MAPPING_PATH = os.path.join(SCRIPT_DIR, "mapping.json")
 EVENT_INDEX = "xw_event_hermes"
@@ -162,8 +187,9 @@ def load_current_run_id(cfg, event_id):
     return run_id, src.get("check_date")
 
 
-def build_docs(cfg, event_id):
+def build_docs(cfg, event_id, task_id):
     payload = load_payload(event_id)
+    stamp = _stamp_from_task(task_id)
     items = payload.get("element_items") or []
     if not isinstance(items, list) or not items:
         raise RuntimeError("入库载荷缺少 element_items")
@@ -214,6 +240,10 @@ def build_docs(cfg, event_id):
         doc = {
             "element_id": element_id,
             "event_id": event_id,
+            "task_id": stamp["task_id"],
+            "title": stamp["title"],
+            "keyword_list": stamp["keyword_list"],
+            "entity_disambiguation": stamp["entity_disambiguation"],
             "run_id": run_id,
             "is_current": False,
             "check_date": check_date,
@@ -305,10 +335,11 @@ def switch_current(cfg, event_id, doc_ids):
     )
 
 
-def ingest_event(cfg, event_id):
+def ingest_event(cfg, event_id, task_id):
     if not index_exists(cfg):
         create_index(cfg, recreate=False)
-    docs, run_id, event_id = build_docs(cfg, event_id)
+    _ensure_task_mapping(cfg)
+    docs, run_id, event_id = build_docs(cfg, event_id, task_id)
     doc_ids = bulk_index(cfg, docs)
     switch_current(cfg, event_id, doc_ids)
     counts = {}
@@ -402,6 +433,7 @@ def main():
     parser.add_argument("command", choices=["create", "ingest", "list", "get"], help="create / ingest / list / get")
     parser.add_argument("event_id", nargs="?", help="事件简称")
     parser.add_argument("direction", nargs="?", help="get 时可选方向标签")
+    parser.add_argument("--task-id", default="", help="上游 task_id，ingest 必填，用于盖章")
     parser.add_argument("--recreate", action="store_true", help="create 时删除后重建")
     args = parser.parse_args()
 
@@ -414,7 +446,9 @@ def main():
     if args.command == "ingest":
         if not args.event_id:
             raise RuntimeError("ingest 需要事件简称，例如 AI_OVERWATCH")
-        ingest_event(cfg, args.event_id)
+        if not args.task_id:
+            raise RuntimeError("ingest 需要 --task-id（先由接口写入 xw_03_task）")
+        ingest_event(cfg, args.event_id, args.task_id)
         return
     if args.command == "list":
         if not args.event_id:

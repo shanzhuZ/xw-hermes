@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "task_id": { "type": "keyword" },
+      "event_id": { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": true },
+      "job_id": { "type": "keyword" },
+      "gateway_run_id": { "type": "keyword" },
+      "status": { "type": "keyword" },
+      "search_enabled": { "type": "boolean" },
+      "created_at": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "updated_at": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" }
+    }
+  }
+}

@@ -1,0 +1,240 @@
+# -*- coding: utf-8 -*-
+"""任务下发：校验入参、落素材、先写任务头、再调 Hermes。"""
+
+from __future__ import print_function
+
+import os
+import threading
+import uuid
+
+from 公共 import (
+    EVENT_NAME_RE,
+    REQUIRED_02_KEYS,
+    material_dir,
+    now_text,
+    output_dir,
+    read_json_file,
+    write_json_file,
+)
+from 任务头入库 import bind_gateway_run, extract_task_fields, save_task_header
+from 任务调度状态 import mark_dispatch_failed, mark_dispatch_in_progress
+from 状态查询 import (
+    finish_active,
+    gateway_health,
+    mark_job,
+    save_job,
+    start_gateway_run,
+    try_occupy_active,
+    watch_job,
+)
+
+
+def event_name_of(body):
+    """从请求体取事件简称。"""
+    for key in ("事件简称", "event_short_name", "event_id", "event"):
+        value = body.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def delivery_of(body):
+    """
+    取出 02 交付对象。
+    优先 body['02交付']；也可扁平传五个主字段。
+    """
+    if isinstance(body.get("02交付"), dict):
+        return body.get("02交付")
+    if isinstance(body.get("payload"), dict):
+        return body.get("payload")
+    if isinstance(body.get("delivery"), dict):
+        return body.get("delivery")
+    if all(key in body for key in REQUIRED_02_KEYS):
+        delivery = {}
+        for key in REQUIRED_02_KEYS:
+            delivery[key] = body.get(key)
+        # 扁平传参时，任务头字段也可能在同层
+        for key in ("task_id", "title", "keyword_list", "entity_disambiguation"):
+            if key in body and key not in delivery:
+                delivery[key] = body.get(key)
+        return delivery
+    return None
+
+
+def search_enabled_of(body):
+    """是否开启网上扩搜。"""
+    if body.get("扩搜") is True or body.get("开启网上扩搜") is True:
+        return True
+    text = str(body.get("扩搜开关") or body.get("search") or "").strip()
+    return text in ("开启", "true", "True", "1", "on")
+
+
+def validate_event_name(name):
+    if not name:
+        return "缺少事件简称"
+    if not EVENT_NAME_RE.match(name):
+        return "事件简称只能包含中文、字母、数字、下划线和短横线"
+    if name in (".", ".."):
+        return "事件简称不合法"
+    return ""
+
+
+def validate_delivery(delivery):
+    """校验 02 业务主字段 + 任务头 task_id。"""
+    if not isinstance(delivery, dict):
+        return "缺少 02 交付 JSON"
+    missing = [key for key in REQUIRED_02_KEYS if key not in delivery]
+    if missing:
+        return "02 交付缺少字段: " + "、".join(missing)
+    materials = delivery.get("aggregated_materials")
+    if not isinstance(materials, list) or not materials:
+        return "02 交付的 aggregated_materials 不能为空"
+    try:
+        extract_task_fields(delivery)
+    except Exception as exc:
+        return str(exc)
+    return ""
+
+
+def save_delivery(event_name, delivery):
+    """把本轮 02 交付落到素材目录（含任务头 4 字段原样保留）。"""
+    folder = material_dir(event_name)
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    target = os.path.join(folder, "02交付.json")
+    if os.path.isfile(target):
+        backup = os.path.join(folder, "02交付.上一轮.json")
+        write_json_file(backup, read_json_file(target))
+    write_json_file(target, delivery)
+    return target
+
+
+def build_prompt(event_name, task_id, search_on):
+    """
+    发给 Hermes 的指令。
+    网关没有业务 metadata，因此把 task_id 写进 input，
+    后续入库命令必须带同一 task_id 去查任务头盖章。
+    """
+    if search_on:
+        search_text = "本轮开启网上扩搜，按扩搜规则补搜。"
+    else:
+        search_text = "禁止联网搜索。02 没有的内容写无法确认。"
+    return (
+        "请使用技能「多维分析与抓手识别」，根据素材目录 {event} 中的 02交付.json "
+        "完成整轮 03。{search}事件简称用 {event}。本轮 task_id={task_id}。"
+        "业务表入库时必须使用该 task_id（例如 "
+        "python 入库脚本\\xw_event_hermes\\xw_event_hermes.py ingest {event} --task-id {task_id}），"
+        "不要编造 task_id，不要省略。"
+    ).format(event=event_name, search=search_text, task_id=task_id)
+
+
+def submit_job(body):
+    """
+    接收 /api/03/run 请求体，完成：
+    1. 校验
+    2. 落 02 素材
+    3. 任务头入库（xw_03_task）
+    4. 调 Hermes
+    5. 本地 job 落盘 + 后台轮询
+    """
+    event_name = event_name_of(body)
+    err = validate_event_name(event_name)
+    if err:
+        return 400, {"ok": False, "error": err}
+
+    delivery = delivery_of(body)
+    material_file = os.path.join(material_dir(event_name), "02交付.json")
+    if delivery is None:
+        if os.path.isfile(material_file):
+            delivery = read_json_file(material_file)
+        else:
+            return 400, {"ok": False, "error": "缺少 02 交付 JSON，且素材目录里也没有 02交付.json"}
+    err = validate_delivery(delivery)
+    if err:
+        return 400, {"ok": False, "error": err}
+
+    healthy, health = gateway_health()
+    if not healthy:
+        return 503, {"ok": False, "error": "Hermes 网关未就绪", "gateway": health}
+
+    job_id = "job_" + uuid.uuid4().hex[:16]
+    ok, occupied = try_occupy_active(job_id)
+    if not ok:
+        return 409, {
+            "ok": False,
+            "error": "已有 03 任务在执行",
+            "job_id": occupied.get("job_id"),
+            "事件简称": occupied.get("事件简称"),
+            "task_id": occupied.get("task_id"),
+        }
+
+    task_fields = extract_task_fields(delivery)
+    task_id = task_fields["task_id"]
+    search_on = search_enabled_of(body)
+
+    try:
+        # 1) 素材落盘（过渡期仍保留文件；任务头以 ES 为准）
+        saved = save_delivery(event_name, delivery)
+
+        # 2) 先写任务头，再下发 Hermes
+        task_doc = save_task_header(
+            event_id=event_name,
+            delivery=delivery,
+            job_id=job_id,
+            search_enabled=search_on,
+            status="accepted",
+        )
+
+        # 3) 调网关
+        prompt = build_prompt(event_name, task_id, search_on)
+        run_id, gateway_payload = start_gateway_run(prompt, job_id)
+        bind_gateway_run(task_id, run_id, status="queued")
+
+        # 4) 上游调度表：下发成功后 state_status = in progress
+        mark_dispatch_in_progress(task_id)
+
+        # 5) 本地 job 记录（便于接口查询；不是 ES 盖章来源）
+        job = {
+            "job_id": job_id,
+            "task_id": task_id,
+            "title": task_doc.get("title") or "",
+            "status": "queued",
+            "事件简称": event_name,
+            "扩搜开关": "开启" if search_on else "关闭",
+            "素材文件": saved,
+            "输出目录": output_dir(event_name),
+            "run_id": run_id,
+            "prompt": prompt,
+            "created_at": now_text(),
+            "updated_at": now_text(),
+            "gateway": {"status": gateway_payload.get("status") or "queued"},
+        }
+        save_job(job)
+
+        worker = threading.Thread(target=watch_job, args=(job_id,))
+        worker.daemon = True
+        worker.start()
+
+        return 202, {
+            "ok": True,
+            "job_id": job_id,
+            "task_id": task_id,
+            "run_id": run_id,
+            "status": "queued",
+            "事件简称": event_name,
+            "素材文件": saved,
+            "查询": "/api/03/jobs/" + job_id,
+        }
+    except Exception as exc:
+        finish_active(job_id)
+        try:
+            from 任务头入库 import update_task_status
+            update_task_status(task_id, "failed")
+        except Exception:
+            pass
+        # 若已写入 in progress 或调度表已有该任务，一并标 failed
+        try:
+            mark_dispatch_failed(task_id)
+        except Exception:
+            pass
+        return 500, {"ok": False, "error": str(exc), "task_id": task_id, "job_id": job_id}

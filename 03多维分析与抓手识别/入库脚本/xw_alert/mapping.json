@@ -7,6 +7,13 @@
     "properties": {
       "alert_id": { "type": "keyword" },
       "event_id": { "type": "keyword" },
+      "task_id": { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": true },
       "run_id": { "type": "keyword" },
       "is_current": { "type": "boolean" },
       "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },

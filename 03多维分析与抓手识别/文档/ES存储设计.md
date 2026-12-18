@@ -1,6 +1,6 @@
 # 03 成果 Elasticsearch 存储设计
 
-本文定存储方案。事件表 `xw_event_hermes`、弹层表 `xw_stage_item`、概要关系图表 `xw_overview_node`、预警表 `xw_alert`、要素关系清单表 `xw_element_item` 已有入库脚本；其他索引后续再入库。字段按 04 四个 Agent 的读取需要来设计：
+本文定存储方案。任务头 `xw_03_task`、事件表 `xw_event_hermes`、弹层表 `xw_stage_item`、概要关系图表 `xw_overview_node`、预警表 `xw_alert`、要素关系清单表 `xw_element_item` 已有入库脚本；其他索引后续再入库。HTTP 下发前先写 `xw_03_task`；业务表按 `task_id` 盖章 `title` / `keyword_list` / `entity_disambiguation`。字段按 04 四个 Agent 的读取需要来设计：
 
 - 桑基图生成：阶段、事件节点、有证据支持的承接关系
 - 组织人员清单：组织、人员、事件角色、公开行为、所属阶段、证据链接
@@ -46,6 +46,10 @@
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `event_id` | keyword | 事件简称，如 `AI_OVERWATCH` |
+| `task_id` | keyword | 上游任务号；业务表从 `xw_03_task` 盖章 |
+| `title` | text + keyword | 上游任务标题（与 `display_title` 分开） |
+| `keyword_list` | keyword 数组 | 上游关键词 |
+| `entity_disambiguation` | object | 上游消歧结构，原样透传 |
 | `run_id` | keyword | 分析批次，建议 `事件简称_核查日期_序号` |
 | `is_current` | boolean | 是否当前有效批次 |
 | `check_date` | date | 核查日期 |
@@ -296,15 +300,16 @@
 
 ## 五、入库顺序
 
-1. 写 `xw_run`，`is_current=false`。
-2. 写入证据、实体、关系、桑基节点和边、方向、调查卡、待核查问题。
-3. 写 `xw_event_hermes`。文档 `_id` 用 `{event_id}_{run_id}`。
-4. 写 `xw_stage_item`。文档 `_id` 用 `{event_id}_{run_id}_{item_id}`。
-5. 写 `xw_overview_node`。文档 `_id` 用 `{event_id}_{run_id}_{node_id}`。
-6. 写 `xw_alert`。文档 `_id` 用 `{event_id}_{run_id}_{alert_id}`。
-7. 写 `xw_element_item`。文档 `_id` 用 `{event_id}_{run_id}_{element_id}`。
-8. 同一 `event_id` 的旧批次改成 `is_current=false`，新批次改成 `true`。
-9. 失败则整批不切换当前标记，避免 04 读到一半新一半旧。
+1. HTTP 下发前写 `xw_03_task`（`_id=task_id`），再调 Hermes。
+2. 写 `xw_run`，`is_current=false`。（尚未落地）
+3. 写入证据、实体、关系、桑基节点和边、方向、调查卡、待核查问题。（尚未落地）
+4. 写 `xw_event_hermes`。文档 `_id` 用 `{event_id}_{run_id}`。按 `task_id` 盖章。
+5. 写 `xw_stage_item`。文档 `_id` 用 `{event_id}_{run_id}_{item_id}`。按 `task_id` 盖章。
+6. 写 `xw_overview_node`。文档 `_id` 用 `{event_id}_{run_id}_{node_id}`。按 `task_id` 盖章。
+7. 写 `xw_alert`。文档 `_id` 用 `{event_id}_{run_id}_{alert_id}`。按 `task_id` 盖章。
+8. 写 `xw_element_item`。文档 `_id` 用 `{event_id}_{run_id}_{element_id}`。按 `task_id` 盖章。
+9. 同一 `event_id` 的旧批次改成 `is_current=false`，新批次改成 `true`。
+10. 失败则整批不切换当前标记，避免 04 读到一半新一半旧。
 
 ## 六、先不要这样存
 
