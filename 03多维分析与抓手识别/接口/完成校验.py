@@ -191,13 +191,17 @@ def wait_business_complete(task_id, event_id, interval=None, max_rounds=None):
         attempts.append(detail)
         last_detail = detail
         if ok:
-            last_detail["attempts"] = attempts
-            last_detail["polled"] = True
-            return True, last_detail
+            # 必须浅拷贝后再挂 attempts，否则 last_detail 在 attempts 里会自引用，
+            # json.dump 报 Circular reference detected，watch_job 误标 failed
+            out = dict(last_detail)
+            out["attempts"] = attempts
+            out["polled"] = True
+            return True, out
         if round_no < max_rounds:
             time.sleep(interval)
 
-    last_detail["attempts"] = attempts
-    last_detail["polled"] = True
-    last_detail["error"] = last_detail.get("error") or "业务表入库未在时限内齐套"
-    return False, last_detail
+    out = dict(last_detail)
+    out["attempts"] = attempts
+    out["polled"] = True
+    out["error"] = out.get("error") or "业务表入库未在时限内齐套"
+    return False, out

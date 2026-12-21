@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""状态查询：本地 job 落盘、产出扫描、网关轮询。"""
+"""状态查询：内存中的运行态、网关轮询；正式状态以 ES xw_03_task 为准。"""
 
 from __future__ import print_function
 
@@ -9,16 +9,14 @@ import time
 
 from 公共 import (
     GATEWAY_BASE,
-    JOBS_DIR,
     OUTPUT_MARKERS,
     POLL_SECONDS,
+    get_logger,
     json_bytes,
     now_text,
     output_dir,
-    read_json_file,
-    write_json_file,
 )
-from 任务头入库 import update_task_status
+from 任务头入库 import get_task_header, update_task_status
 from 任务调度状态 import mark_dispatch_ending, mark_dispatch_failed
 from 完成校验 import wait_business_complete
 
@@ -28,45 +26,43 @@ try:
 except ImportError:
     from urllib2 import Request, urlopen, HTTPError, URLError
 
-# 本地任务文件读写锁；可同时跑多个 03（每个 job 独立 session，不共享上下文）
+# 运行中任务：仅内存，不落 job JSON。每任务独立 session（xw03-{job_id}）
 _jobs_lock = threading.Lock()
 _run_lock = threading.Lock()
+_jobs = {}  # job_id -> dict
 _active_job_ids = set()
 
 
-def job_path(job_id):
-    return os.path.join(JOBS_DIR, job_id + ".json")
-
-
 def save_job(job):
+    """写入/覆盖内存中的运行态。"""
+    job = dict(job)
     job["updated_at"] = now_text()
-    write_json_file(job_path(job["job_id"]), job)
+    job_id = job.get("job_id")
+    if not job_id:
+        raise RuntimeError("job 缺少 job_id")
+    with _jobs_lock:
+        _jobs[job_id] = job
+    return job
 
 
 def load_job(job_id):
-    path = job_path(job_id)
-    if not os.path.isfile(path):
-        return None
-    return read_json_file(path)
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+        return dict(job) if job else None
 
 
 def list_jobs():
-    items = []
-    if not os.path.isdir(JOBS_DIR):
-        return items
-    for name in os.listdir(JOBS_DIR):
-        if not name.endswith(".json"):
-            continue
-        try:
-            items.append(read_json_file(os.path.join(JOBS_DIR, name)))
-        except Exception:
-            continue
+    """当前进程内存中的任务（含已结束、尚未被覆盖的）。"""
+    with _jobs_lock:
+        items = [dict(job) for job in _jobs.values()]
     items.sort(key=lambda item: item.get("created_at") or "", reverse=True)
     return items
 
 
 def public_job(job):
     """对外返回时去掉过长 prompt。"""
+    if not job:
+        return None
     data = dict(job)
     data.pop("prompt", None)
     return data
@@ -74,12 +70,13 @@ def public_job(job):
 
 def mark_job(job_id, **fields):
     with _jobs_lock:
-        job = load_job(job_id)
+        job = _jobs.get(job_id)
         if not job:
             return None
         job.update(fields)
-        save_job(job)
-        return job
+        job["updated_at"] = now_text()
+        _jobs[job_id] = job
+        return dict(job)
 
 
 def finish_active(job_id):
@@ -108,7 +105,7 @@ def try_occupy_active(job_id):
 
 
 def output_status(event_name):
-    """兼容扫描；正式完成条件已改为 ES 五表齐套，不再依赖本地 md/json。"""
+    """兼容扫描；正式完成条件已改为 ES 五表齐套。"""
     folder = output_dir(event_name)
     files = {}
     for name in OUTPUT_MARKERS:
@@ -116,7 +113,7 @@ def output_status(event_name):
     return {
         "输出目录": folder,
         "文件": files,
-        "产出齐全": None,  # 不再用本地文件判断；完成看 完成校验 / ES
+        "产出齐全": None,
         "说明": "正式产出只认 ES 五表，不再要求 md / 入库.json / 交接04",
     }
 
@@ -218,19 +215,105 @@ def _safe_mark_dispatch_failed(task_id):
     try:
         mark_dispatch_failed(task_id)
     except Exception as exc:
-        print("[%s] 回写 xw_task_dispatch failed 失败 task_id=%s: %s" % (
-            now_text(), task_id, exc,
-        ))
+        get_logger().warning("回写 xw_task_dispatch failed 失败 task_id=%s 错误=%s", task_id, exc)
+
+
+def _elapsed_text(job):
+    """任务从下发到现在的耗时，形如 12分34秒。"""
+    started = (job or {}).get("started_ts")
+    if not started:
+        return ""
+    seconds = int(time.time() - float(started))
+    return "%d分%02d秒" % (seconds // 60, seconds % 60)
+
+
+def _check_summary(detail):
+    """完成校验结果压成一行，便于写日志。"""
+    if not isinstance(detail, dict):
+        return ""
+    items = detail.get("items") or []
+    return "；".join([str(item.get("message") or "") for item in items if isinstance(item, dict)])
+
+
+def _task_view_from_es(task_doc, memory_job=None):
+    """用 ES 任务头拼对外视图；内存运行态可补 gateway / 完成校验。"""
+    if not task_doc:
+        return None
+    view = {
+        "task_id": task_doc.get("task_id"),
+        "job_id": task_doc.get("job_id") or "",
+        "title": task_doc.get("title") or "",
+        "status": task_doc.get("status") or "",
+        "事件简称": task_doc.get("event_id") or "",
+        "run_id": task_doc.get("gateway_run_id") or "",
+        "created_at": task_doc.get("created_at") or "",
+        "updated_at": task_doc.get("updated_at") or "",
+        "search_enabled": task_doc.get("search_enabled"),
+        "error": task_doc.get("error"),
+        "source": "xw_03_task",
+    }
+    if memory_job:
+        view["gateway"] = memory_job.get("gateway")
+        view["gateway_status"] = memory_job.get("gateway_status")
+        if memory_job.get("完成校验") is not None:
+            view["完成校验"] = memory_job.get("完成校验")
+        if memory_job.get("error"):
+            view["error"] = memory_job.get("error")
+        if memory_job.get("status"):
+            # 进程内轮询态优先（比 ES 更新更及时）
+            view["status"] = memory_job.get("status")
+        view["source"] = "memory+xw_03_task"
+    return view
+
+
+def build_task_view(task_id):
+    """按 task_id 查状态：ES 任务头 + 可选内存运行态。"""
+    task_id = (task_id or "").strip()
+    if not task_id:
+        return None
+    task_doc = get_task_header(task_id)
+    if not task_doc:
+        return None
+    memory_job = None
+    job_id = task_doc.get("job_id") or ""
+    if job_id:
+        memory_job = load_job(job_id)
+    return _task_view_from_es(task_doc, memory_job)
+
+
+def build_job_view(job_id):
+    """按 job_id 查状态：先内存，再按 ES job_id 反查任务头。"""
+    job_id = (job_id or "").strip()
+    if not job_id:
+        return None
+    memory_job = load_job(job_id)
+    if memory_job and memory_job.get("task_id"):
+        task_doc = get_task_header(memory_job.get("task_id"))
+        if task_doc:
+            return _task_view_from_es(task_doc, memory_job)
+        return public_job(memory_job)
+    # 进程重启后内存没有，从 ES 按 job_id 搜
+    from 任务头入库 import find_task_by_job_id
+    task_doc = find_task_by_job_id(job_id)
+    if not task_doc:
+        return None
+    return _task_view_from_es(task_doc, None)
 
 
 def watch_job(job_id):
-    """后台轮询网关状态；成功 ending，失败/取消/入库不齐则 failed。"""
+    """后台轮询网关状态；成功 ending，失败/取消/入库不齐则 failed。状态写 ES，不落盘。"""
+    log = get_logger()
+    job = {}
+    task_id = ""
+    title = ""
     try:
         job = load_job(job_id)
         if not job:
             return
         run_id = job.get("run_id")
         task_id = job.get("task_id") or ""
+        title = job.get("title") or ""
+        last_status = job.get("status") or ""
         while True:
             status = get_gateway_run(run_id)
             state = str(status.get("status") or "")
@@ -244,6 +327,12 @@ def watch_job(job_id):
             }
             if state in ("queued", "running", "waiting_for_approval", "pending"):
                 fields["status"] = "running" if state != "queued" else "queued"
+                # 只在状态变化时记一行，避免每 15 秒刷屏
+                if fields["status"] != last_status:
+                    log.info("任务状态 task_id=%s title=%s job_id=%s %s -> %s 网关=%s 已耗时=%s",
+                             task_id, title, job_id, last_status, fields["status"], state,
+                             _elapsed_text(job))
+                    last_status = fields["status"]
                 mark_job(job_id, **fields)
                 if task_id:
                     try:
@@ -254,40 +343,47 @@ def watch_job(job_id):
                 continue
 
             event_name = job.get("事件简称")
-            # 文件扫描仅供人工查看，不再作为 ending 条件
             out = output_status(event_name)
             fields["output"] = out
             dispatch_failed = False
+            error_text = ""
 
             if state == "completed":
-                # C：网关完成 + 五张业务表按 task_id 入库齐套 → ending；不齐 → failed
                 if task_id and event_name:
+                    log.info("任务状态 task_id=%s title=%s job_id=%s 网关已完成，开始校验五表 已耗时=%s",
+                             task_id, title, job_id, _elapsed_text(job))
                     mark_job(job_id, status="finalizing", gateway_status=state, output=out)
+                    if task_id:
+                        try:
+                            update_task_status(task_id, "finalizing")
+                        except Exception:
+                            pass
                     ok, detail = wait_business_complete(task_id, event_name)
                     fields["完成校验"] = detail
                     if ok:
                         fields["status"] = "completed"
-                        # 上游调度表：state_status=ending；当前也写 status=ending（后者可能后续取消）
                         mark_dispatch_ending(task_id)
                         fields["dispatch_state_status"] = "ending"
                         fields["dispatch_status"] = "ending"
                     else:
                         fields["status"] = "failed"
-                        fields["error"] = detail.get("error") or "业务表入库未齐套"
+                        error_text = detail.get("error") or "业务表入库未齐套"
+                        fields["error"] = error_text
                         dispatch_failed = True
                 else:
                     fields["status"] = "failed"
-                    fields["error"] = "缺少 task_id 或事件简称，无法做完成校验"
+                    error_text = "缺少 task_id 或事件简称，无法做完成校验"
+                    fields["error"] = error_text
                     dispatch_failed = True
             elif state == "cancelled":
-                # 取消按失败处理
                 fields["status"] = "failed"
-                fields["error"] = status.get("error") or "网关任务已取消"
+                error_text = status.get("error") or "网关任务已取消"
+                fields["error"] = error_text
                 dispatch_failed = True
             else:
-                # 含 gateway status=failed 及其他非成功终态
                 fields["status"] = "failed"
-                fields["error"] = status.get("error") or ("网关任务结束: " + state)
+                error_text = status.get("error") or ("网关任务结束: " + state)
+                fields["error"] = error_text
                 dispatch_failed = True
 
             if dispatch_failed:
@@ -297,29 +393,32 @@ def watch_job(job_id):
             mark_job(job_id, **fields)
             if task_id:
                 try:
-                    update_task_status(task_id, fields["status"])
+                    extra = {}
+                    if error_text:
+                        extra["error"] = error_text
+                    update_task_status(task_id, fields["status"], **extra)
                 except Exception:
                     pass
+            if fields["status"] == "completed":
+                log.info("任务结束 task_id=%s title=%s 事件简称=%s job_id=%s run_id=%s 结果=completed 耗时=%s 校验=%s",
+                         task_id, title, event_name, job_id, run_id, _elapsed_text(job),
+                         _check_summary(fields.get("完成校验")))
+            else:
+                log.warning("任务结束 task_id=%s title=%s 事件简称=%s job_id=%s run_id=%s 结果=failed 网关=%s 耗时=%s 原因=%s 校验=%s",
+                            task_id, title, event_name, job_id, run_id, state, _elapsed_text(job),
+                            error_text, _check_summary(fields.get("完成校验")))
             break
     except Exception as exc:
+        log.exception("任务轮询异常 task_id=%s title=%s job_id=%s 耗时=%s 错误=%s",
+                      task_id, title, job_id, _elapsed_text(job), exc)
         mark_job(job_id, status="failed", error=str(exc))
         job = load_job(job_id) or {}
         task_id = job.get("task_id") or ""
         if task_id:
             try:
-                update_task_status(task_id, "failed")
+                update_task_status(task_id, "failed", error=str(exc))
             except Exception:
                 pass
             _safe_mark_dispatch_failed(task_id)
     finally:
         finish_active(job_id)
-
-
-def build_job_view(job):
-    """单任务查询时附带最新产出扫描。"""
-    if not job:
-        return None
-    data = dict(job)
-    if data.get("事件简称"):
-        data["output"] = output_status(data["事件简称"])
-    return public_job(data)

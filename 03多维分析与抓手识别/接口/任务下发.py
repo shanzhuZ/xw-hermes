@@ -5,11 +5,13 @@ from __future__ import print_function
 
 import os
 import threading
+import time
 import uuid
 
 from 公共 import (
     EVENT_NAME_RE,
     REQUIRED_02_KEYS,
+    get_logger,
     material_dir,
     now_text,
     output_dir,
@@ -138,11 +140,13 @@ def submit_job(body):
     2. 落 02 素材
     3. 任务头入库（xw_03_task）
     4. 调 Hermes
-    5. 本地 job 落盘 + 后台轮询
+    5. 内存登记运行态 + 后台轮询（不落 job JSON；状态写 xw_03_task）
     """
+    log = get_logger()
     event_name = event_name_of(body)
     err = validate_event_name(event_name)
     if err:
+        log.warning("任务下发拒绝 事件简称=%s 原因=%s", event_name, err)
         return 400, {"ok": False, "error": err}
 
     delivery = delivery_of(body)
@@ -151,13 +155,20 @@ def submit_job(body):
         if os.path.isfile(material_file):
             delivery = read_json_file(material_file)
         else:
+            log.warning("任务下发拒绝 事件简称=%s 原因=缺少 02 交付 JSON", event_name)
             return 400, {"ok": False, "error": "缺少 02 交付 JSON，且素材目录里也没有 02交付.json"}
+    raw_task_id = delivery.get("task_id") if isinstance(delivery, dict) else ""
+    raw_title = delivery.get("title") if isinstance(delivery, dict) else ""
     err = validate_delivery(delivery)
     if err:
+        log.warning("任务下发拒绝 task_id=%s title=%s 事件简称=%s 原因=%s",
+                    raw_task_id, raw_title, event_name, err)
         return 400, {"ok": False, "error": err}
 
     healthy, health = gateway_health()
     if not healthy:
+        log.warning("任务下发拒绝 task_id=%s title=%s 事件简称=%s 原因=Hermes 网关未就绪 %s",
+                    raw_task_id, raw_title, event_name, health)
         return 503, {"ok": False, "error": "Hermes 网关未就绪", "gateway": health}
 
     job_id = "job_" + uuid.uuid4().hex[:16]
@@ -166,7 +177,18 @@ def submit_job(body):
 
     task_fields = extract_task_fields(delivery)
     task_id = task_fields["task_id"]
+    title = task_fields["title"]
     search_on = search_enabled_of(body)
+    log.info(
+        "收到任务 task_id=%s title=%s 事件简称=%s keyword_list=%s 扩搜=%s job_id=%s 素材条数=%s",
+        task_id,
+        title,
+        event_name,
+        ",".join([str(item) for item in task_fields["keyword_list"]]),
+        "开启" if search_on else "关闭",
+        job_id,
+        len(delivery.get("aggregated_materials") or []),
+    )
 
     try:
         # 1) 素材落盘（过渡期仍保留文件；任务头以 ES 为准）
@@ -189,7 +211,7 @@ def submit_job(body):
         # 4) 上游调度表：下发成功后 state_status = in progress
         mark_dispatch_in_progress(task_id)
 
-        # 5) 本地 job 记录（便于接口查询；不是 ES 盖章来源）
+        # 5) 内存运行态（仅供本进程轮询；正式状态在 xw_03_task）
         job = {
             "job_id": job_id,
             "task_id": task_id,
@@ -203,6 +225,7 @@ def submit_job(body):
             "prompt": prompt,
             "created_at": now_text(),
             "updated_at": now_text(),
+            "started_ts": time.time(),
             "gateway": {"status": gateway_payload.get("status") or "queued"},
         }
         save_job(job)
@@ -211,6 +234,8 @@ def submit_job(body):
         worker.daemon = True
         worker.start()
 
+        log.info("任务已下发 task_id=%s title=%s 事件简称=%s job_id=%s run_id=%s session=xw03-%s",
+                 task_id, title, event_name, job_id, run_id, job_id)
         return 202, {
             "ok": True,
             "job_id": job_id,
@@ -219,9 +244,11 @@ def submit_job(body):
             "status": "queued",
             "事件简称": event_name,
             "素材文件": saved,
-            "查询": "/api/03/jobs/" + job_id,
+            "查询": "/api/03/tasks/" + task_id,
         }
     except Exception as exc:
+        log.exception("任务下发失败 task_id=%s title=%s 事件简称=%s job_id=%s 错误=%s",
+                      task_id, title, event_name, job_id, exc)
         finish_active(job_id)
         try:
             from 任务头入库 import update_task_status

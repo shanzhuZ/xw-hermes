@@ -4,15 +4,18 @@
 from __future__ import print_function
 
 import json
+import logging
 import os
 import re
+import threading
+import time
 from datetime import datetime
+from logging.handlers import TimedRotatingFileHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STAGE03 = os.path.dirname(HERE)
 PROJECT_ROOT = os.path.dirname(STAGE03)
 HERMES_HOME = os.path.join(PROJECT_ROOT, "hermes-home")
-JOBS_DIR = os.path.join(HERE, "jobs")
 MATERIAL_ROOT = os.path.join(STAGE03, "素材")
 OUTPUT_ROOT = os.path.join(STAGE03, "输出")
 TASK_SCRIPT_DIR = os.path.join(STAGE03, "入库脚本", "xw_03_task")
@@ -21,6 +24,13 @@ HOST = os.environ.get("XW03_API_HOST", "0.0.0.0")
 PORT = int(os.environ.get("XW03_API_PORT", "18003"))
 GATEWAY_BASE = os.environ.get("HERMES_GATEWAY_URL", "http://127.0.0.1:8642").rstrip("/")
 POLL_SECONDS = 15
+
+# 接口日志：按天切分，保留 LOG_KEEP_DAYS 天，过期自动删除
+LOG_DIR = os.environ.get("XW03_LOG_DIR") or os.path.join(HERE, "logs")
+LOG_KEEP_DAYS = int(os.environ.get("XW03_LOG_KEEP_DAYS", "7"))
+LOG_FILE_NAME = "xw03_api.log"
+_logger = None
+_logger_lock = threading.Lock()
 
 # 事件简称允许中文、字母、数字、下划线、短横线
 EVENT_NAME_RE = re.compile(r"^[A-Za-z0-9_\-\u4e00-\u9fff]+$")
@@ -91,7 +101,60 @@ def output_dir(event_name):
     return os.path.join(OUTPUT_ROOT, event_name)
 
 
-def ensure_jobs_dir():
-    """保证本地 jobs 目录存在。"""
-    if not os.path.isdir(JOBS_DIR):
-        os.makedirs(JOBS_DIR)
+def clean_old_logs(keep_days=None):
+    """删除超过保留天数的历史日志；当前正在写的日志不删。返回删除个数。"""
+    keep_days = LOG_KEEP_DAYS if keep_days is None else int(keep_days)
+    if keep_days <= 0 or not os.path.isdir(LOG_DIR):
+        return 0
+    deadline = time.time() - keep_days * 86400
+    removed = 0
+    for name in os.listdir(LOG_DIR):
+        if not name.startswith(LOG_FILE_NAME) or name == LOG_FILE_NAME:
+            continue
+        path = os.path.join(LOG_DIR, name)
+        try:
+            if os.path.isfile(path) and os.path.getmtime(path) < deadline:
+                os.remove(path)
+                removed += 1
+        except OSError:
+            continue
+    return removed
+
+
+def get_logger():
+    """
+    接口日志：同时输出到控制台和 logs\\xw03_api.log。
+    每天零点切分一次，旧文件名形如 xw03_api.log.2026-12-20，
+    只保留 LOG_KEEP_DAYS 份，超出的由 logging 自动删除。
+    """
+    global _logger
+    if _logger is not None:
+        return _logger
+    with _logger_lock:
+        if _logger is not None:
+            return _logger
+        if not os.path.isdir(LOG_DIR):
+            os.makedirs(LOG_DIR)
+        logger = logging.getLogger("xw03_api")
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+        formatter = logging.Formatter(
+            "%(asctime)s %(levelname)s %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S",
+        )
+        file_handler = TimedRotatingFileHandler(
+            os.path.join(LOG_DIR, LOG_FILE_NAME),
+            when="midnight",
+            interval=1,
+            backupCount=max(LOG_KEEP_DAYS, 1),
+            encoding="utf-8",
+        )
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
+        _logger = logger
+        return _logger
+
+

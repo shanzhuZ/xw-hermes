@@ -92,13 +92,15 @@ task_id:
 
 ## 步骤 1 至步骤 3
 
-分别加载并执行「六阶段分析」「九方向分析」「抓手分析」。各子技能结论写入本轮载荷对应字段，禁止写 md。可用 `execute_code` 在临时目录维护一个逐步完善的 dict，避免把大段正文反复贴进对话。
+分别加载并执行「六阶段分析」「九方向分析」「抓手分析」。各子技能结论写入本轮载荷对应字段，禁止写 md。必须用 `execute_code` 在临时目录维护一个逐步完善的 dict，并定期 `json.dump`；对话里只写步骤结论摘要，禁止把大段分析或整份载荷贴进对话。
+
+Hermes 可能压缩或裁剪旧工具输出。压缩前后都以临时载荷文件为准：需要细节时 `json.load` 回读该文件，不要依赖对话历史里的旧正文。
 
 ## 步骤 4
 
 阅读 `references/入库载荷.md` 和 `入库脚本\入库载荷说明.md`。根据本轮已确认信息，用 `execute_code` 组装完整 dict，`json.dump` 写到临时文件（例如 `%TEMP%\xw03_{事件简称}_payload.json`），再 `json.load` 回读校验。
 
-载荷必须覆盖：事件展示字段、六张 `stage_cards`、六条 `stage_overviews`、全部 `stage_items`、`overview_nodes`、`alerts`、`element_items`、`stage_summaries`、`six_results`。禁止复用旧 `入库.json`，禁止解析旧 md，禁止编造。没有正式值的字段保持空。
+载荷必须覆盖：事件展示字段、六张 `stage_cards`、六条 `stage_overviews`、全部 `stage_items`、`overview_nodes`、`alerts`、`element_items`、`stage_summaries`、`six_results`。禁止复用旧 `入库.json`，禁止解析旧 md，禁止编造。没有正式值的字段保持空。正式字段只认临时载荷文件，不认对话摘要。
 
 `task_id` / `title` / `keyword_list` / `entity_disambiguation` 不写入载荷；由 ingest `--task-id` 从 `xw_03_task` 盖章。
 

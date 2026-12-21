@@ -88,3 +88,26 @@ def update_task_status(task_id, status, **extra):
 def get_task_header(task_id):
     """按 task_id 读任务头。"""
     return task_mod.get_task(task_id)
+
+
+def find_task_by_job_id(job_id):
+    """按 job_id 反查任务头；没有则 None。"""
+    job_id = (job_id or "").strip()
+    if not job_id:
+        return None
+    cfg = task_mod.load_config()
+    body = {
+        "query": {"term": {"job_id": job_id}},
+        "size": 1,
+    }
+    result = task_mod.es_request(
+        cfg,
+        "POST",
+        "/%s/_search" % cfg["index"],
+        body,
+        expected=(200,),
+    )
+    hits = ((result.get("hits") or {}).get("hits")) or []
+    if not hits:
+        return None
+    return hits[0].get("_source") or {}

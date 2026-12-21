@@ -4,7 +4,7 @@
 只负责监听端口和路由分发，业务逻辑拆到：
 - 任务下发.py：校验、落素材、任务头入库、调 Hermes
 - 任务头入库.py：xw_03_task 写入/更新
-- 状态查询.py：本地 job、网关轮询、产出扫描
+- 状态查询.py：内存运行态、网关轮询；正式状态读 ES
 - 公共.py：路径与工具函数
 
 用法：
@@ -21,9 +21,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from 公共 import GATEWAY_BASE, HOST, PORT, ensure_jobs_dir, json_bytes, now_text
+from 公共 import (
+    GATEWAY_BASE,
+    HOST,
+    LOG_DIR,
+    LOG_KEEP_DAYS,
+    PORT,
+    clean_old_logs,
+    get_logger,
+    json_bytes,
+)
 from 任务下发 import submit_job
-from 状态查询 import build_job_view, gateway_health, list_jobs, load_job, public_job
+from 状态查询 import build_job_view, build_task_view, gateway_health, list_jobs, public_job
 
 try:
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -39,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
     """HTTP 处理器：健康检查、任务下发、任务查询。"""
 
     def log_message(self, fmt, *args):
-        print("[%s] %s" % (now_text(), fmt % args))
+        get_logger().info("HTTP %s %s", self.client_address[0], fmt % args)
 
     def _send(self, code, payload):
         body = json_bytes(payload)
@@ -73,19 +82,29 @@ class Handler(BaseHTTPRequestHandler):
             })
             return
 
-        # 任务列表
+        # 按 task_id 查（正式入口，读 ES）
+        if path.startswith("/api/03/tasks/"):
+            task_id = path[len("/api/03/tasks/"):].strip("/")
+            view = build_task_view(task_id)
+            if not view:
+                self._send(404, {"ok": False, "error": "任务不存在"})
+                return
+            self._send(200, {"ok": True, "task": view})
+            return
+
+        # 本进程内存中的运行态列表（调试用；不落盘）
         if path == "/api/03/jobs":
             self._send(200, {"ok": True, "jobs": [public_job(item) for item in list_jobs()]})
             return
 
-        # 单任务状态
+        # 按 job_id 查（兼容；内存优先，否则 ES 反查）
         if path.startswith("/api/03/jobs/"):
             job_id = path[len("/api/03/jobs/"):].strip("/")
-            job = load_job(job_id)
-            if not job:
+            view = build_job_view(job_id)
+            if not view:
                 self._send(404, {"ok": False, "error": "任务不存在"})
                 return
-            self._send(200, {"ok": True, "job": build_job_view(job)})
+            self._send(200, {"ok": True, "job": view})
             return
 
         self._send(404, {"ok": False, "error": "接口不存在"})
@@ -109,16 +128,20 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ensure_jobs_dir()
+    log = get_logger()
+    # 服务停掉期间 logging 不会切分，启动时补删一次过期日志
+    removed = clean_old_logs()
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print("03 接口已启动: http://%s:%s" % (HOST, PORT))
-    print("网关地址: %s" % GATEWAY_BASE)
-    print("POST /api/03/run           接收 02 参数：先写任务头，再下发 Hermes")
-    print("GET  /api/03/jobs/{job_id} 查询任务状态")
+    log.info("03 接口已启动: http://%s:%s", HOST, PORT)
+    log.info("网关地址: %s", GATEWAY_BASE)
+    log.info("日志目录: %s 保留 %s 天，本次清理过期日志 %s 个", LOG_DIR, LOG_KEEP_DAYS, removed)
+    log.info("POST /api/03/run              接收 02 参数：先写任务头，再下发 Hermes")
+    log.info("GET  /api/03/tasks/{task_id}  查询任务状态（读 ES xw_03_task）")
+    log.info("GET  /api/03/jobs/{job_id}    兼容查询（内存/ES 反查）")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("03 接口已停止")
+        log.info("03 接口已停止")
     finally:
         server.server_close()
 
