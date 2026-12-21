@@ -13,7 +13,7 @@ metadata:
 
 # 03 · 多维分析与抓手识别
 
-**任务**：围绕一个具体事件，完成六阶段、九方向、抓手识别，组装本轮入库载荷，质检通过后直接写入 Elasticsearch 五张业务表。
+**任务**：围绕一个具体事件，完成六阶段、九方向、抓手识别，组装本轮入库载荷，质检通过后直接写入 Elasticsearch 八张业务表（事件、弹层、关系图、预警、要素清单，以及全景视图的节点、边、分组）。
 
 **正式产出只认 ES**。禁止写入：
 - `输出\{事件简称}\` 下的任何 `.md`（含步骤0、六阶段、九方向、抓手、专题研判报告、交接04、调查卡、扩搜记录）
@@ -52,10 +52,10 @@ metadata:
 | 0 | 确认事件、素材来源、扩搜开关、task_id | 对话中的步骤0结论（不落盘） |
 | 1 | 执行技能「六阶段分析」 | 写入载荷：`stage_summaries`、`six_results`、`stage_cards`、`stage_overviews`、`stage_items` |
 | 2 | 执行技能「九方向分析」 | 写入载荷：方向相关字段、`overview_nodes` 等 |
-| 3 | 执行技能「抓手分析」 | 写入载荷：`alerts`、`element_items`、关系计数等 |
+| 3 | 执行技能「抓手分析」 | 写入载荷：`alerts`、`element_items`、`panorama_groups`、`panorama_nodes`、`panorama_edges`、关系计数等 |
 | 4 | 组装完整入库载荷（临时 JSON） | 临时 `--payload` 文件 |
 | 5 | 执行技能「xw-03-output-qa」校验载荷 | 质检必须 PASS |
-| 6 | 带同一 `--payload` 与 `--task-id` 入库五表 | Elasticsearch 五表 |
+| 6 | 带同一 `--payload` 与 `--task-id` 入库 | Elasticsearch 八张业务表 |
 
 默认扩搜关闭。只有用户明确开启网上扩搜时，步骤 0 到步骤 3 才允许按扩搜规则补搜；扩搜结果记在对话/临时结构里，不写 `扩搜记录.md`。步骤 4、5、6 不再新搜。
 
@@ -100,7 +100,7 @@ Hermes 可能压缩或裁剪旧工具输出。压缩前后都以临时载荷文�
 
 阅读 `references/入库载荷.md` 和 `入库脚本\入库载荷说明.md`。根据本轮已确认信息，用 `execute_code` 组装完整 dict，`json.dump` 写到临时文件（例如 `%TEMP%\xw03_{事件简称}_payload.json`），再 `json.load` 回读校验。
 
-载荷必须覆盖：事件展示字段、六张 `stage_cards`、六条 `stage_overviews`、全部 `stage_items`、`overview_nodes`、`alerts`、`element_items`、`stage_summaries`、`six_results`。禁止复用旧 `入库.json`，禁止解析旧 md，禁止编造。没有正式值的字段保持空。正式字段只认临时载荷文件，不认对话摘要。
+载荷必须覆盖：事件展示字段、六张 `stage_cards`、六条 `stage_overviews`、全部 `stage_items`、`overview_nodes`、`alerts`、`element_items`、`panorama_groups`、`panorama_nodes`、`panorama_edges`、`stage_summaries`、`six_results`。禁止复用旧 `入库.json`，禁止解析旧 md，禁止编造。没有正式值的字段保持空。正式字段只认临时载荷文件，不认对话摘要。
 
 `task_id` / `title` / `keyword_list` / `entity_disambiguation` 不写入载荷；由 ingest `--task-id` 从 `xw_03_task` 盖章。
 
@@ -131,6 +131,8 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_ale
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" ingest {事件简称} --task-id {task_id} --payload {临时载荷路径}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" list {事件简称}
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_element_item\xw_element_item.py" get {事件简称}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_panorama\xw_panorama.py" ingest {事件简称} --task-id {task_id} --payload {临时载荷路径}
+python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_panorama\xw_panorama.py" list {事件简称}
 ```
 
-事件表成功后再入其余四表。入库失败不得改 `is_current`，也不得报已完成。全部成功后删除临时载荷文件。完成汇报写明：质检结果、是否已入库、`run_id`、各表条数；不要声称写了 md 或交接04。
+事件表必须先单独入库并确认打印「已入库」，失败时先修载荷重跑事件表，不得继续入其他表（其他表会因任务头没有批次号而被拒绝）。事件表成功后再入其余各表；`xw_panorama.py` 一次写入全景节点、边、分组三张表。入库失败不得改 `is_current`，也不得报已完成。全部成功后删除临时载荷文件。完成汇报写明：质检结果、是否已入库、`run_id`、各表条数；不要声称写了 md 或交接04。

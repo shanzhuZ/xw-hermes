@@ -105,7 +105,7 @@ def try_occupy_active(job_id):
 
 
 def output_status(event_name):
-    """兼容扫描；正式完成条件已改为 ES 五表齐套。"""
+    """兼容扫描；正式完成条件已改为 ES 八张业务表齐套。"""
     folder = output_dir(event_name)
     files = {}
     for name in OUTPUT_MARKERS:
@@ -114,7 +114,7 @@ def output_status(event_name):
         "输出目录": folder,
         "文件": files,
         "产出齐全": None,
-        "说明": "正式产出只认 ES 五表，不再要求 md / 入库.json / 交接04",
+        "说明": "正式产出只认 ES 八张业务表，不再要求 md / 入库.json / 交接04",
     }
 
 
@@ -350,7 +350,7 @@ def watch_job(job_id):
 
             if state == "completed":
                 if task_id and event_name:
-                    log.info("任务状态 task_id=%s title=%s job_id=%s 网关已完成，开始校验五表 已耗时=%s",
+                    log.info("任务状态 task_id=%s title=%s job_id=%s 网关已完成，开始校验业务表 已耗时=%s",
                              task_id, title, job_id, _elapsed_text(job))
                     mark_job(job_id, status="finalizing", gateway_status=state, output=out)
                     if task_id:

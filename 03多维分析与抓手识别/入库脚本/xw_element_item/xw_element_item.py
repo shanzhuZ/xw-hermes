@@ -157,28 +157,36 @@ def create_index(cfg, recreate=False):
 
 
 
-def load_current_run_id(cfg, event_id):
-    # 清单跟随刚入库的事件当前批次
+def load_current_run_id(cfg, event_id, task_id):
+    # 批次号只认任务头里由事件表回写的 business_run_id，不再取事件表“当前批次”，避免借用别的任务的批次
+    common_dir = os.path.join(STAGE03_DIR, "入库脚本", "公共")
+    if common_dir not in sys.path:
+        sys.path.insert(0, common_dir)
+    import task_stamp
+    run_id = task_stamp.get_task_run_id(task_id)
     body = {
         "query": {
             "bool": {
                 "filter": [
                     {"term": {"event_id": event_id}},
-                    {"term": {"is_current": True}},
+                    {"term": {"run_id": run_id}},
                 ]
             }
         },
         "size": 1,
-        "_source": ["run_id", "check_date"],
+        "_source": ["run_id", "check_date", "task_id"],
     }
     result = es_request(cfg, "POST", "/%s/_search" % EVENT_INDEX, body, expected=(200,))
     hits = (((result.get("hits") or {}).get("hits")) or [])
     if not hits:
-        raise RuntimeError("事件表没有当前批次，请先入库 xw_event_hermes：%s" % event_id)
+        raise RuntimeError("事件表找不到本任务批次 %s，请先入库 xw_event_hermes：%s" % (run_id, event_id))
     src = hits[0].get("_source") or {}
-    run_id = src.get("run_id") or ""
-    if not run_id:
-        raise RuntimeError("当前事件批次缺少 run_id：%s" % event_id)
+    if (src.get("task_id") or "") != task_id:
+        raise RuntimeError("事件表批次 %s 属于任务 %s，不是本任务 %s" % (run_id, src.get("task_id"), task_id))
+    # 本表同一批次下不能已有别的任务的数据
+    indexes = [cfg["index"]] if cfg.get("index") else list((cfg.get("indexes") or {}).values())
+    for index in indexes:
+        task_stamp.check_run_owner(index, run_id, task_id)
     return run_id, src.get("check_date")
 
 
@@ -189,7 +197,7 @@ def build_docs(cfg, event_id, task_id, payload):
     items = payload.get("element_items") or []
     if not isinstance(items, list) or not items:
         raise RuntimeError("入库载荷缺少 element_items")
-    run_id, event_check_date = load_current_run_id(cfg, event_id)
+    run_id, event_check_date = load_current_run_id(cfg, event_id, task_id)
     check_date = payload.get("check_date") or event_check_date
     now = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
     payload_event_id = payload.get("event_id") or event_id
@@ -445,8 +453,14 @@ def main():
             raise RuntimeError("ingest 需要事件简称，例如 AI_OVERWATCH")
         if not args.task_id:
             raise RuntimeError("ingest 需要 --task-id（先由接口写入 xw_03_task）")
-        payload = _payload_io().payload_from_args(args)
-        ingest_event(cfg, args.event_id, args.task_id, payload)
+        import ingest_log
+
+        def _do_ingest():
+            payload = _payload_io().payload_from_args(args)
+            ingest_event(cfg, args.event_id, args.task_id, payload)
+
+        # 成功 / 失败 / 被拒都写入 接口\logs\xw03_ingest.YYYY-MM-DD.log
+        ingest_log.run_logged("xw_element_item", args.event_id, args.task_id, _do_ingest)
         return
     if args.command == "list":
         if not args.event_id:

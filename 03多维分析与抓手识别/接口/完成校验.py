@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""业务完成校验：按 task_id 检查五张业务表是否已入库。
+"""业务完成校验：按 task_id 检查八张业务表是否已入库。
 
 用于网关 completed 之后决定是否写 xw_task_dispatch.state_status=ending。
 只认 ES，不认产出文件是否齐全。
@@ -26,6 +26,9 @@ BUSINESS_CHECKS = (
     ("xw_overview_node", "关系图表"),
     ("xw_alert", "预警表"),
     ("xw_element_item", "要素清单表"),
+    ("xw_panorama_node", "全景节点表"),
+    ("xw_panorama_edge", "全景边表"),
+    ("xw_panorama_group", "全景分组表"),
 )
 
 
@@ -126,18 +129,39 @@ def _check_element(cfg, task_id, event_id):
     return True, "要素清单表 %s 条" % total
 
 
+def _check_panorama(cfg, task_id, event_id):
+    # 全景三张表同一脚本入库，一起校验
+    parts = []
+    for index, label in (
+        ("xw_panorama_node", "全景节点"),
+        ("xw_panorama_edge", "全景边"),
+        ("xw_panorama_group", "全景分组"),
+    ):
+        body = {
+            "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
+            "size": 0,
+            "track_total_hits": True,
+        }
+        total = _hit_total(_search(cfg, index, body))
+        if total < 1:
+            return False, "%s表无当前文档" % label
+        parts.append("%s %s" % (label, total))
+    return True, "，".join(parts)
+
+
 _CHECKERS = (
     _check_event,
     _check_stage,
     _check_overview,
     _check_alert,
     _check_element,
+    _check_panorama,
 )
 
 
 def check_business_complete(task_id, event_id):
     """
-    检查五张业务表是否已按 task_id 入库。
+    检查八张业务表是否已按 task_id 入库。
     返回: (ok: bool, detail: dict)
     """
     task_id = (task_id or "").strip()

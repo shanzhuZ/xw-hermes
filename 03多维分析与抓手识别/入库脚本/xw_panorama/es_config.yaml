@@ -1,0 +1,14 @@
+# ES 连接对齐 hermes-hq ElasticsearchConfig：HTTPS + Basic Auth + 信任自签证书
+# 可用环境变量覆盖：ES_LOGIN_HOST / ES_LOGIN_PORT / ES_LOGIN_SCHEME / ES_LOGIN_USERNAME / ES_LOGIN_PASSWORD
+es:
+  host: 192.168.3.226
+  port: 9201
+  scheme: https
+  username: elastic
+  password: i7Smzj2wVUndynjJXXv76A==
+  connect-timeout: 10000
+  socket-timeout: 60000
+  # 全景视图三张表一起入库：节点、流向边、群体视图分组
+  index-node: xw_panorama_node
+  index-edge: xw_panorama_edge
+  index-group: xw_panorama_group

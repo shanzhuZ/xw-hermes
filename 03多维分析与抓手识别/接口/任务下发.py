@@ -124,7 +124,7 @@ def build_prompt(event_name, task_id, search_on):
     return (
         "请使用技能「多维分析与抓手识别」，根据素材目录 {event} 中的 02交付.json "
         "完成整轮 03。{search}事件简称用 {event}。本轮 task_id={task_id}。"
-        "正式产出只认 Elasticsearch 五表：禁止写输出目录 md、禁止写入库.json、禁止写交接04。"
+        "正式产出只认 Elasticsearch 八张业务表：禁止写输出目录 md、禁止写入库.json、禁止写交接04。"
         "用临时 JSON 作 --payload，质检 PASS 后入库；业务表 ingest 必须带 "
         "--task-id {task_id} 与 --payload <临时载荷>，例如 "
         "python 入库脚本\\xw_event_hermes\\xw_event_hermes.py ingest {event} "

@@ -18,7 +18,7 @@ metadata:
 - 已用 `execute_code` 组装好临时入库载荷，准备入库前。
 - 用户问「载荷能不能入」「有没有编数据」。
 
-正式产出只认 ES。本技能**不检查**输出目录 md、`入库.json`、交接04、调查卡。总入口只在打印 `RESULT: PASS` 后才允许五表 ingest。
+正式产出只认 ES。本技能**不检查**输出目录 md、`入库.json`、交接04、调查卡。总入口只在打印 `RESULT: PASS` 后才允许业务表 ingest。
 
 源路径：`03多维分析与抓手识别\技能\xw\xw-03-output-qa\`。改完后执行 `项目配置\应用配置.ps1` 同步到 `hermes-home`。
 
@@ -45,7 +45,7 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-out
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-output-qa\scripts\load_02.py" "D:\AiProject\xw-hemres\03多维分析与抓手识别\素材\{事件简称}"
 ```
 
-检查项：`list_date`、方向标签、`stage_cards`/`stage_overviews` 六条、`stage_summaries`/`six_results` 字段、`stage_items` 六阶段与 claim、热点节点、`overview_nodes` 五列、`alerts`、`element_items`、素材编号合法性。脚本只报错不自动改。
+检查项：`list_date`、方向标签、`stage_cards`/`stage_overviews` 六条、`stage_summaries`/`six_results` 字段、`stage_items` 六阶段与 claim、热点节点、`overview_nodes` 五列、`alerts`、`element_items`、全景视图 `panorama_groups` / `panorama_nodes` / `panorama_edges`（取值、编号唯一、分组引用、边端点）、素材编号合法性。脚本只报错不自动改。
 
 ## 入库注意
 

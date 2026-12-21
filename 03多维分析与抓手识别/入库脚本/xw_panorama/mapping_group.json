@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "group_id": { "type": "keyword" },
+      "event_id": { "type": "keyword" },
+      "task_id": { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": true },
+      "run_id": { "type": "keyword" },
+      "is_current": { "type": "boolean" },
+      "check_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time||epoch_millis" },
+      "ingest_time": { "type": "date", "format": "yyyy-MM-dd'T'HH:mm:ss||strict_date_optional_time||epoch_millis" },
+      "group_code": { "type": "keyword" },
+      "group_name": { "type": "keyword" },
+      "group_color": { "type": "keyword" },
+      "sort_no": { "type": "integer" },
+      "legend_visible": { "type": "boolean" },
+      "member_count": { "type": "integer" }
+    }
+  }
+}

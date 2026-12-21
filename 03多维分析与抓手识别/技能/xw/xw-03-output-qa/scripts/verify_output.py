@@ -207,6 +207,107 @@ def validate_payload(payload, data, inv, search_on=False):
         else:
             info.append("要素清单 %d 条" % len(element_items))
 
+    # 全景视图：分组、节点、边
+    allowed_labels = {"官方", "自述", "表态", "待核实"}
+    group_codes = set()
+    groups = payload.get("panorama_groups")
+    if not isinstance(groups, list) or not groups:
+        errors.append("panorama_groups 不能为空")
+    else:
+        for idx, item in enumerate(groups):
+            if not isinstance(item, dict):
+                errors.append("panorama_groups 第 %s 条不是对象" % (idx + 1))
+                break
+            code = str(item.get("group_code") or "").strip()
+            if not code or not str(item.get("group_name") or "").strip():
+                errors.append("panorama_groups 缺少 group_code 或 group_name")
+                break
+            if code in group_codes:
+                errors.append("panorama_groups group_code 重复: %s" % code)
+                break
+            group_codes.add(code)
+
+    node_ids = set()
+    nodes = payload.get("panorama_nodes")
+    if not isinstance(nodes, list) or not nodes:
+        errors.append("panorama_nodes 不能为空")
+    else:
+        allowed_node_types = {"person", "org", "bill", "committee", "hearing", "report", "letter", "event"}
+        allowed_layers = {"left", "middle", "right"}
+        layers = set()
+        for idx, item in enumerate(nodes):
+            if not isinstance(item, dict):
+                errors.append("panorama_nodes 第 %s 条不是对象" % (idx + 1))
+                break
+            nid = str(item.get("node_id") or "").strip()
+            if not nid or not str(item.get("node_name") or "").strip():
+                errors.append("panorama_nodes 缺少 node_id 或 node_name")
+                break
+            if nid in node_ids:
+                errors.append("panorama_nodes node_id 重复: %s" % nid)
+                break
+            node_ids.add(nid)
+            if (item.get("node_type") or "") not in allowed_node_types:
+                errors.append("panorama_nodes node_type 非法: %s" % item.get("node_type"))
+                break
+            layer = item.get("layer") or ""
+            if layer not in allowed_layers:
+                errors.append("panorama_nodes layer 非法: %s" % layer)
+                break
+            layers.add(layer)
+            if (item.get("graph_label") or "") not in allowed_labels:
+                errors.append("panorama_nodes graph_label 非法: %s" % item.get("graph_label"))
+                break
+            gcode = str(item.get("group_code") or "").strip()
+            if gcode and gcode not in group_codes:
+                errors.append("panorama_nodes group_code 不在 panorama_groups 中: %s" % gcode)
+                break
+            for eid in item.get("evidence_ids") or []:
+                eid = str(eid)
+                if eid.startswith("mat_") and eid not in mids:
+                    errors.append("panorama_nodes 引用不存在的素材编号: %s" % eid)
+                if eid.startswith("S") and not search_on:
+                    errors.append("扩搜关闭时 panorama_nodes 不得使用 S 编号: %s" % eid)
+        else:
+            info.append("全景节点 %d 个；层级 %s" % (len(nodes), "、".join(sorted(layers))))
+
+    edges = payload.get("panorama_edges")
+    if not isinstance(edges, list) or not edges:
+        errors.append("panorama_edges 不能为空")
+    else:
+        for idx, item in enumerate(edges):
+            if not isinstance(item, dict):
+                errors.append("panorama_edges 第 %s 条不是对象" % (idx + 1))
+                break
+            from_id = str(item.get("from_node_id") or "").strip()
+            to_id = str(item.get("to_node_id") or "").strip()
+            if from_id not in node_ids or to_id not in node_ids:
+                errors.append("panorama_edges 端点不在 panorama_nodes 中: %s -> %s" % (from_id, to_id))
+                break
+            if from_id == to_id:
+                errors.append("panorama_edges 起点终点相同: %s" % from_id)
+                break
+            if not str(item.get("relation_type") or "").strip():
+                errors.append("panorama_edges 缺少 relation_type")
+                break
+            if (item.get("claim_type") or "") not in allowed_claim:
+                errors.append("panorama_edges claim_type 非法: %s" % item.get("claim_type"))
+                break
+            if (item.get("graph_label") or "") not in allowed_labels:
+                errors.append("panorama_edges graph_label 非法: %s" % item.get("graph_label"))
+                break
+            for eid in item.get("evidence_ids") or []:
+                eid = str(eid)
+                if eid.startswith("mat_") and eid not in mids:
+                    errors.append("panorama_edges 引用不存在的素材编号: %s" % eid)
+                if eid.startswith("S") and not search_on:
+                    errors.append("扩搜关闭时 panorama_edges 不得使用 S 编号: %s" % eid)
+        else:
+            hidden = len([e for e in edges if e.get("graph_label") == "待核实"])
+            info.append("全景边 %d 条；待核实 %d 条" % (len(edges), hidden))
+    if group_codes:
+        info.append("群体分组 %d 个" % len(group_codes))
+
     # 禁止把任务头字段塞进载荷兜底
     for banned in ("task_id", "title", "keyword_list", "entity_disambiguation"):
         if banned in payload and payload.get(banned) not in (None, "", [], {}):

@@ -411,6 +411,12 @@ def ingest_event(cfg, event_id, task_id, payload):
     run_id = next_run_id(cfg, event_id)
     doc = build_doc(event_id, run_id, task_id, payload)
     doc_id = "%s_%s" % (doc["event_id"], doc["run_id"])
+    common_dir = os.path.join(STAGE03_DIR, "入库脚本", "公共")
+    if common_dir not in sys.path:
+        sys.path.insert(0, common_dir)
+    import task_stamp
+    # 新批次号下不能已有别的任务的事件文档
+    task_stamp.check_run_owner(cfg["index"], run_id, doc["task_id"])
     es_request(
         cfg,
         "PUT",
@@ -419,6 +425,8 @@ def ingest_event(cfg, event_id, task_id, payload):
         expected=(200, 201),
     )
     switch_current(cfg, doc["event_id"], doc_id)
+    # 批次号写回任务头，其他业务表只认任务头里的批次号
+    task_stamp.set_task_run_id(doc["task_id"], run_id)
     print("已入库：%s  task_id=%s  _id=%s  handle_count=%s  verified=%s  pending=%s" % (
         doc["event_id"],
         doc.get("task_id"),
@@ -519,8 +527,14 @@ def main():
             raise RuntimeError("ingest 需要事件简称，例如 AI_OVERWATCH")
         if not args.task_id:
             raise RuntimeError("ingest 需要 --task-id（先由接口写入 xw_03_task）")
-        payload = _payload_io().payload_from_args(args)
-        ingest_event(cfg, args.event_id, args.task_id, payload)
+        import ingest_log
+
+        def _do_ingest():
+            payload = _payload_io().payload_from_args(args)
+            ingest_event(cfg, args.event_id, args.task_id, payload)
+
+        # 成功 / 失败 / 被拒都写入 接口\logs\xw03_ingest.YYYY-MM-DD.log
+        ingest_log.run_logged("xw_event_hermes", args.event_id, args.task_id, _do_ingest)
         return
     if args.command == "list":
         list_current(cfg)
