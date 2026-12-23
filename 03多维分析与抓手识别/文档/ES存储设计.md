@@ -1,5 +1,7 @@
 # 03 成果 Elasticsearch 存储设计
 
+> **已停用**：本文描述的是旧的八张业务表方案。03 正式产出已改为按《字段说明.docx》写入 `xw_event_list`，见 `入库脚本\入库载荷说明.md` 和 `入库脚本\xw_event_list\说明.md`。本文仅作历史参考。
+
 本文定存储方案。任务头 `xw_03_task`、事件表 `xw_event_hermes`、弹层表 `xw_stage_item`、概要关系图表 `xw_overview_node`、预警表 `xw_alert`、要素关系清单表 `xw_element_item`、全景视图三表 `xw_panorama_node` / `xw_panorama_edge` / `xw_panorama_group` 已有入库脚本；其他索引后续再入库。HTTP 下发前先写 `xw_03_task`；业务表按 `task_id` 盖章 `title` / `keyword_list` / `entity_disambiguation`。字段按 04 四个 Agent 的读取需要来设计：
 
 - 桑基图生成：阶段、事件节点、有证据支持的承接关系

@@ -20,6 +20,11 @@ from 任务头入库 import get_task_header, update_task_status
 from 任务调度状态 import mark_dispatch_ending, mark_dispatch_failed
 from 完成校验 import wait_business_complete
 
+# 单次查询网关任务状态的超时秒数
+GATEWAY_POLL_TIMEOUT = int(os.environ.get("XW03_GATEWAY_POLL_TIMEOUT", "60"))
+# 允许连续查询网关失败的次数，超过才判任务失败（默认 20 次，按 15 秒轮询约 5 分钟）
+GATEWAY_POLL_MAX_ERRORS = int(os.environ.get("XW03_GATEWAY_POLL_MAX_ERRORS", "20"))
+
 try:
     from urllib.request import Request, urlopen
     from urllib.error import HTTPError, URLError
@@ -105,7 +110,7 @@ def try_occupy_active(job_id):
 
 
 def output_status(event_name):
-    """兼容扫描；正式完成条件已改为 ES 八张业务表齐套。"""
+    """兼容扫描；正式完成条件已改为 ES xw_event_list、xw_event_graph、xw_event_direction、xw_event_relation、xw_entity_list、xw_summary_info 都已入库本任务文档。"""
     folder = output_dir(event_name)
     files = {}
     for name in OUTPUT_MARKERS:
@@ -114,7 +119,7 @@ def output_status(event_name):
         "输出目录": folder,
         "文件": files,
         "产出齐全": None,
-        "说明": "正式产出只认 ES 八张业务表，不再要求 md / 入库.json / 交接04",
+        "说明": "正式产出只认 ES xw_event_list 事件列表、xw_event_graph 全景图、xw_event_direction 方向聚合、xw_event_relation 关系图、xw_entity_list 实体清单与 xw_summary_info 概要页，不再要求 md / 入库.json / 交接04",
     }
 
 
@@ -176,7 +181,8 @@ def get_gateway_run(run_id):
         "GET",
         GATEWAY_BASE + "/v1/runs/" + run_id,
         headers=gateway_headers(),
-        timeout=30,
+        # 长任务时网关响应慢，放宽单次查询超时
+        timeout=GATEWAY_POLL_TIMEOUT,
     )
     if code != 200:
         import json
@@ -314,8 +320,24 @@ def watch_job(job_id):
         task_id = job.get("task_id") or ""
         title = job.get("title") or ""
         last_status = job.get("status") or ""
+        poll_errors = 0
         while True:
-            status = get_gateway_run(run_id)
+            try:
+                status = get_gateway_run(run_id)
+            except Exception as exc:
+                # 网关偶发超时/断连不直接判失败，连续失败超过上限才交给外层按失败处理
+                poll_errors += 1
+                if poll_errors > GATEWAY_POLL_MAX_ERRORS:
+                    raise RuntimeError("连续 %s 次查询网关失败，最后一次：%s" % (poll_errors, exc))
+                log.warning("查询网关失败 task_id=%s title=%s job_id=%s 第 %s/%s 次 已耗时=%s 错误=%s",
+                            task_id, title, job_id, poll_errors, GATEWAY_POLL_MAX_ERRORS,
+                            _elapsed_text(job), exc)
+                time.sleep(POLL_SECONDS)
+                continue
+            if poll_errors:
+                log.info("网关查询已恢复 task_id=%s title=%s job_id=%s 此前连续失败 %s 次",
+                         task_id, title, job_id, poll_errors)
+                poll_errors = 0
             state = str(status.get("status") or "")
             fields = {
                 "gateway_status": state,
@@ -350,7 +372,7 @@ def watch_job(job_id):
 
             if state == "completed":
                 if task_id and event_name:
-                    log.info("任务状态 task_id=%s title=%s job_id=%s 网关已完成，开始校验业务表 已耗时=%s",
+                    log.info("任务状态 task_id=%s title=%s job_id=%s 网关已完成，开始校验事件列表、全景图、方向聚合、关系图、实体清单与概要页入库 已耗时=%s",
                              task_id, title, job_id, _elapsed_text(job))
                     mark_job(job_id, status="finalizing", gateway_status=state, output=out)
                     if task_id:
@@ -367,7 +389,7 @@ def watch_job(job_id):
                         fields["dispatch_status"] = "ending"
                     else:
                         fields["status"] = "failed"
-                        error_text = detail.get("error") or "业务表入库未齐套"
+                        error_text = detail.get("error") or "事件列表、全景图、方向聚合、关系图、实体清单或概要页未入库"
                         fields["error"] = error_text
                         dispatch_failed = True
                 else:

@@ -1,0 +1,64 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "task_id": { "type": "keyword" },
+      "task_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": false },
+      "title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "fields": { "type": "object", "enabled": false },
+      "relationFields": { "type": "object", "enabled": false },
+      "nodes": {
+        "type": "nested",
+        "properties": {
+          "id": { "type": "keyword" },
+          "name": {
+            "type": "text",
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+          },
+          "kind": { "type": "keyword" },
+          "chinaDirect": { "type": "boolean" },
+          "directions": { "type": "keyword" },
+          "date": { "type": "keyword" },
+          "url": { "type": "keyword", "index": false },
+          "blurb": { "type": "text" },
+          "profile": { "type": "text" },
+          "grip": { "type": "text" },
+          "evidence": {
+            "type": "nested",
+            "properties": {
+              "step": { "type": "keyword" },
+              "text": { "type": "text" },
+              "locator": { "type": "keyword" },
+              "url": { "type": "keyword", "index": false }
+            }
+          },
+          "tag": { "type": "keyword" }
+        }
+      },
+      "relations": {
+        "type": "nested",
+        "properties": {
+          "from": { "type": "keyword" },
+          "to": { "type": "keyword" },
+          "type": { "type": "keyword" },
+          "state": { "type": "keyword" },
+          "tag": { "type": "keyword" },
+          "grip": { "type": "text" },
+          "evidence": { "type": "text" }
+        }
+      }
+    }
+  }
+}

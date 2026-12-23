@@ -2,7 +2,7 @@
 """上游任务调度表 xw_task_dispatch 状态回写。
 
 下发成功后：state_status = in progress
-业务表按 task_id 齐套后：state_status = ending，同时 status = ending（后者后续可能取消）
+xw_event_list 按 task_id 入库后：state_status = ending，同时 status = ending（后者后续可能取消）
 失败（网关 failed/cancelled、入库不齐、本地异常等）：state_status、status = failed
 """
 

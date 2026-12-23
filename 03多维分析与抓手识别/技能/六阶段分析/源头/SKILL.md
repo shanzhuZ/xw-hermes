@@ -20,14 +20,14 @@ metadata:
 - 行政规则和立法倡议分开写。委员会推进不是全院通过。提案人公开宣布纳入，不等于已经成法。
 - 本案直接行动、历史对照案例、未来情景，三类材料分开写。
 - 禁止编造链接、页码、票数、金额和人物职务。找不到就写「无法确认」。
-- 本步骤只写入本轮入库载荷对应字段，禁止写输出目录 md / 入库.json。入库由总入口在质检通过后执行。
+- 本步骤只写入本轮事件列表 JSON 对应字段，禁止写输出目录 md / 入库.json。入库由总入口在质检通过后执行。
 - 扩搜按 D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\扩搜规则.md 执行。默认禁止联网搜索，只根据 02 交付分析；02 没有的内容写「无法确认」。不得调用 web_search、web_extract、Firecrawl MCP、浏览器或 curl 打开网页。只有用户明确说「开启网上扩搜」时，才按扩搜规则补搜。先读步骤0的扩搜开关。
 
 ## 输入
 
 - 事件简称：由总技能或用户给出。
 - 素材目录：`D:\AiProject\xw-hemres\03多维分析与抓手识别\素材\{事件简称}\`
-- 正式产出只认 ES；可用临时目录维护载荷，禁止写输出目录 md/json
+- 正式产出只认 ES xw_event_list；可用临时目录维护事件列表 JSON，禁止写输出目录 md/json
 
 # 六阶段 · 源头
 
@@ -38,7 +38,7 @@ metadata:
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\扩搜规则.md`
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\多维分析与抓手识别\references\02交付读取.md`
 - `D:\AiProject\xw-hemres\03多维分析与抓手识别\素材\{事件简称}\02交付.json` 中阶段为「源头溯源」的内容
-- 上一阶段结果：本轮对话/临时载荷中已写入的上一阶段结论（禁止再读输出目录 md）
+- 上一阶段结果：本轮对话/临时事件列表 JSON 中已写入的上一阶段结论（禁止再读输出目录 md）
 - 步骤0结论（对话中的 \[步骤0结论\]，禁止读/写步骤0.md）
 - 扩搜开启时以对话/临时结构中的扩搜记录为准（禁止写扩搜记录.md）
 
@@ -62,7 +62,10 @@ metadata:
 
 ## 输出
 
-把本节结论写入本轮载荷的 stage_summaries / stage_items / stage_cards / stage_overviews 对应阶段字段（源头），禁止写 md
+把本节结论写入事件列表 JSON 中 key=`source`、name=`源头` 的阶段对象（字段口径见 `D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\入库载荷说明.md`），禁止写 md：
+- `title`：本阶段核心事件标题；`actor_name`：单个主要主体；`actor_type`：主体类型（如参议员、智库、企业）；`action`：主体动作短句；`time`：`YYYY-MM-DD`；`importance`：1–5 整数；`tags`：本阶段关键词（可省）。
+- `elements`：本阶段要素，每个只含 `time`、`type`、`name`、`actor_type`、`action`、`content`、`dir` 七个字段；`type` 只能是 美国主体 / 政治/社会关联力量 / 中美博弈关键词 / 涉华事项 / 国内影响；`dir` 在九方向分析时定，只取 02 方向名单。
+- `insight`（关键抓手）由抓手分析补写；`elements_count`、`element_types`、`directions` 由总入口步骤 4 用代码计算。
 
 文首标题：`# {事件简称} 源头阶段分析`
 

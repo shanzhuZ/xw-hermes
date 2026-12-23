@@ -1,0 +1,115 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "task_id": { "type": "keyword" },
+      "task_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": false },
+      "bill": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "verdict": {
+        "properties": {
+          "status": { "type": "text" },
+          "detail": { "type": "text" }
+        }
+      },
+      "metrics": {
+        "type": "nested",
+        "properties": {
+          "label": { "type": "keyword" },
+          "value": { "type": "text" },
+          "sub": { "type": "text" },
+          "risk": { "type": "keyword" }
+        }
+      },
+      "overview": {
+        "properties": {
+          "header": {
+            "properties": {
+              "time": { "type": "text" },
+              "stage": { "type": "text" },
+              "stars": { "type": "keyword" },
+              "starCount": { "type": "keyword" },
+              "importance": { "type": "keyword" },
+              "directions": { "type": "text" }
+            }
+          },
+          "paragraphs": {
+            "type": "nested",
+            "properties": {
+              "tags": {
+                "properties": {
+                  "type": { "type": "keyword" },
+                  "label": { "type": "keyword" }
+                }
+              },
+              "text": { "type": "text" },
+              "highlights": {
+                "properties": {
+                  "text": { "type": "keyword", "ignore_above": 512 },
+                  "type": { "type": "keyword" }
+                }
+              },
+              "grip": { "type": "text" }
+            }
+          },
+          "currentNode": { "type": "text" }
+        }
+      },
+      "relationGraph": {
+        "properties": {
+          "columns": {
+            "type": "nested",
+            "properties": {
+              "id": { "type": "keyword" },
+              "header": { "type": "keyword" },
+              "nodes": {
+                "type": "nested",
+                "properties": {
+                  "type": { "type": "keyword" },
+                  "who": {
+                    "type": "text",
+                    "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+                  },
+                  "doing": { "type": "text" },
+                  "time": { "type": "keyword" },
+                  "direction": { "type": "keyword" },
+                  "sub": { "type": "text" }
+                }
+              }
+            }
+          },
+          "legend": {
+            "properties": {
+              "type": { "type": "keyword" },
+              "label": { "type": "keyword" }
+            }
+          },
+          "metaNote": { "type": "text" }
+        }
+      },
+      "alerts": {
+        "type": "nested",
+        "properties": {
+          "level": { "type": "keyword" },
+          "badge": { "type": "keyword" },
+          "text": { "type": "text" }
+        }
+      }
+    }
+  }
+}

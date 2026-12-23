@@ -1,167 +1,157 @@
 # -*- coding: utf-8 -*-
-"""业务完成校验：按 task_id 检查八张业务表是否已入库。
+"""业务完成校验：按 task_id 检查事件列表、全景图、业务方向聚合、关系图、实体清单、概要页是否都已入库。
 
 用于网关 completed 之后决定是否写 xw_task_dispatch.state_status=ending。
-只认 ES，不认产出文件是否齐全。
+只认 ES：文档 _id = task_id，且结构按《字段说明.docx》校验通过。
 """
 
 from __future__ import print_function
 
 import os
+import sys
 import time
 
-from 公共 import POLL_SECONDS
+from 公共 import POLL_SECONDS, STAGE03
 from 任务调度状态 import _es_request, _load_es_config
+
+try:
+    from urllib.parse import quote
+except ImportError:  # Python 2
+    from urllib import quote
+
+_COMMON_DIR = os.path.join(STAGE03, "入库脚本", "公共")
+if _COMMON_DIR not in sys.path:
+    sys.path.insert(0, _COMMON_DIR)
+import event_list_schema  # noqa: E402
+import event_graph_schema  # noqa: E402
+import event_direction_schema  # noqa: E402
+import event_relation_schema  # noqa: E402
+import entity_list_schema  # noqa: E402
+import summary_info_schema  # noqa: E402
+
+_QA_SCRIPT_DIR = os.path.join(STAGE03, "技能", "xw", "xw-03-output-qa", "scripts")
+if _QA_SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _QA_SCRIPT_DIR)
+from load_02 import load_delivery, inventory  # noqa: E402
 
 # 校验轮询：默认与网关轮询同间隔，最多约 3 分钟
 COMPLETE_CHECK_INTERVAL = int(os.environ.get("XW03_COMPLETE_CHECK_INTERVAL", str(POLL_SECONDS)))
 COMPLETE_CHECK_MAX_ROUNDS = int(os.environ.get("XW03_COMPLETE_CHECK_MAX_ROUNDS", "12"))
 
-STAGE_CODES = ("hotspot", "source", "bill", "handoff", "overseas", "domestic")
-COLUMN_CODES = ("us_actor", "keyword", "handle", "overseas", "domestic")
-
-BUSINESS_CHECKS = (
-    ("xw_event_hermes", "事件表"),
-    ("xw_stage_item", "弹层表"),
-    ("xw_overview_node", "关系图表"),
-    ("xw_alert", "预警表"),
-    ("xw_element_item", "要素清单表"),
-    ("xw_panorama_node", "全景节点表"),
-    ("xw_panorama_edge", "全景边表"),
-    ("xw_panorama_group", "全景分组表"),
-)
+EVENT_LIST_INDEX = os.environ.get("XW03_EVENT_LIST_INDEX", "xw_event_list")
+EVENT_GRAPH_INDEX = os.environ.get("XW03_EVENT_GRAPH_INDEX", "xw_event_graph")
+EVENT_DIRECTION_INDEX = os.environ.get("XW03_EVENT_DIRECTION_INDEX", "xw_event_direction")
+EVENT_RELATION_INDEX = os.environ.get("XW03_EVENT_RELATION_INDEX", "xw_event_relation")
+ENTITY_LIST_INDEX = os.environ.get("XW03_ENTITY_LIST_INDEX", "xw_entity_list")
+SUMMARY_INFO_INDEX = os.environ.get("XW03_SUMMARY_INFO_INDEX", "xw_summary_info")
 
 
-def _base_filter(task_id, event_id):
-    return [
-        {"term": {"task_id": task_id}},
-        {"term": {"event_id": event_id}},
-        {"term": {"is_current": True}},
-    ]
+def _check_event_list(cfg, task_id, event_id):
+    path = "/%s/_doc/%s" % (EVENT_LIST_INDEX, quote(task_id, safe=""))
+    result = _es_request(cfg, "GET", path, None, expected=(200, 404))
+    if not result.get("found"):
+        return False, "事件列表无本任务文档"
+    errors, info = event_list_schema.validate_event_doc(result.get("_source") or {}, stored=True)
+    if errors:
+        return False, "事件列表结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
+    return True, "事件列表已入库，%s" % "；".join(info)
 
 
-def _search(cfg, index, body):
-    return _es_request(cfg, "POST", "/%s/_search" % index, body, expected=(200,))
+def _check_event_graph(cfg, task_id, event_id):
+    path = "/%s/_doc/%s" % (EVENT_GRAPH_INDEX, quote(task_id, safe=""))
+    result = _es_request(cfg, "GET", path, None, expected=(200, 404))
+    if not result.get("found"):
+        return False, "全景图无本任务文档"
+    errors, info = event_graph_schema.validate_graph_doc(result.get("_source") or {}, stored=True)
+    if errors:
+        return False, "全景图结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
+    return True, "全景图已入库，%s" % "；".join(info)
 
 
-def _hit_total(result):
-    hits = result.get("hits") or {}
-    total = hits.get("total")
-    if isinstance(total, dict):
-        return int(total.get("value") or 0)
-    return int(total or 0)
+def _check_event_direction(cfg, task_id, event_id):
+    path = "/%s/_doc/%s" % (EVENT_DIRECTION_INDEX, quote(task_id, safe=""))
+    result = _es_request(cfg, "GET", path, None, expected=(200, 404))
+    if not result.get("found"):
+        return False, "方向聚合无本任务文档"
+    try:
+        _, data = load_delivery(os.path.join(STAGE03, "素材", event_id))
+        inv = inventory(data)
+        directions = inv.get("directions") or []
+        urls = event_direction_schema.collect_02_urls(data)
+    except Exception as exc:
+        return False, "方向聚合无法读取 02 交付：%s" % exc
+    # direction_id 顺序以同一任务事件列表 directions 为准
+    list_path = "/%s/_doc/%s" % (EVENT_LIST_INDEX, quote(task_id, safe=""))
+    list_result = _es_request(cfg, "GET", list_path, None, expected=(200, 404))
+    if not list_result.get("found"):
+        return False, "方向聚合无法核对顺序：事件列表无本任务文档"
+    errors, info = event_direction_schema.validate_direction_doc(
+        result.get("_source") or {},
+        allowed_directions=directions,
+        stored=True,
+        allowed_urls=urls,
+        event_directions=(list_result.get("_source") or {}).get("directions") or [],
+    )
+    if errors:
+        return False, "方向聚合结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
+    return True, "方向聚合已入库，%s" % "；".join(info)
 
 
-def _terms_keys(result, agg_name):
-    buckets = (((result.get("aggregations") or {}).get(agg_name) or {}).get("buckets")) or []
-    return set([str(item.get("key") or "") for item in buckets if item.get("key") is not None])
+def _check_event_relation(cfg, task_id, event_id):
+    path = "/%s/_doc/%s" % (EVENT_RELATION_INDEX, quote(task_id, safe=""))
+    result = _es_request(cfg, "GET", path, None, expected=(200, 404))
+    if not result.get("found"):
+        return False, "关系图无本任务文档"
+    errors, info = event_relation_schema.validate_relation_doc(result.get("_source") or {}, stored=True)
+    if errors:
+        return False, "关系图结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
+    return True, "关系图已入库，%s" % "；".join(info)
 
 
-def _check_event(cfg, task_id, event_id):
-    body = {
-        "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
-        "size": 0,
-        "track_total_hits": True,
-    }
-    total = _hit_total(_search(cfg, "xw_event_hermes", body))
-    if total < 1:
-        return False, "事件表无当前文档"
-    return True, "事件表 %s 条" % total
+def _check_entity_list(cfg, task_id, event_id):
+    path = "/%s/_doc/%s" % (ENTITY_LIST_INDEX, quote(task_id, safe=""))
+    result = _es_request(cfg, "GET", path, None, expected=(200, 404))
+    if not result.get("found"):
+        return False, "实体清单无本任务文档"
+    try:
+        _, data = load_delivery(os.path.join(STAGE03, "素材", event_id))
+        directions = inventory(data).get("directions") or []
+    except Exception as exc:
+        return False, "实体清单无法读取 02 交付：%s" % exc
+    errors, info = entity_list_schema.validate_entity_doc(
+        result.get("_source") or {},
+        allowed_directions=directions,
+        stored=True,
+    )
+    if errors:
+        return False, "实体清单结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
+    return True, "实体清单已入库，%s" % "；".join(info)
 
 
-def _check_stage(cfg, task_id, event_id):
-    body = {
-        "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
-        "size": 0,
-        "track_total_hits": True,
-        "aggs": {"codes": {"terms": {"field": "stage_code", "size": 20}}},
-    }
-    result = _search(cfg, "xw_stage_item", body)
-    total = _hit_total(result)
-    codes = _terms_keys(result, "codes")
-    missing = [code for code in STAGE_CODES if code not in codes]
-    if total < 1:
-        return False, "弹层表无当前文档"
-    if missing:
-        return False, "弹层表缺少阶段: %s" % "、".join(missing)
-    return True, "弹层表 %s 条，六阶段齐" % total
-
-
-def _check_overview(cfg, task_id, event_id):
-    body = {
-        "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
-        "size": 0,
-        "track_total_hits": True,
-        "aggs": {"codes": {"terms": {"field": "column_code", "size": 20}}},
-    }
-    result = _search(cfg, "xw_overview_node", body)
-    total = _hit_total(result)
-    codes = _terms_keys(result, "codes")
-    missing = [code for code in COLUMN_CODES if code not in codes]
-    if total < 1:
-        return False, "关系图表无当前文档"
-    if missing:
-        return False, "关系图表缺少列: %s" % "、".join(missing)
-    return True, "关系图表 %s 条，五列齐" % total
-
-
-def _check_alert(cfg, task_id, event_id):
-    body = {
-        "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
-        "size": 0,
-        "track_total_hits": True,
-    }
-    total = _hit_total(_search(cfg, "xw_alert", body))
-    if total < 1:
-        return False, "预警表无当前文档"
-    return True, "预警表 %s 条" % total
-
-
-def _check_element(cfg, task_id, event_id):
-    body = {
-        "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
-        "size": 0,
-        "track_total_hits": True,
-    }
-    total = _hit_total(_search(cfg, "xw_element_item", body))
-    if total < 1:
-        return False, "要素清单表无当前文档"
-    return True, "要素清单表 %s 条" % total
-
-
-def _check_panorama(cfg, task_id, event_id):
-    # 全景三张表同一脚本入库，一起校验
-    parts = []
-    for index, label in (
-        ("xw_panorama_node", "全景节点"),
-        ("xw_panorama_edge", "全景边"),
-        ("xw_panorama_group", "全景分组"),
-    ):
-        body = {
-            "query": {"bool": {"filter": _base_filter(task_id, event_id)}},
-            "size": 0,
-            "track_total_hits": True,
-        }
-        total = _hit_total(_search(cfg, index, body))
-        if total < 1:
-            return False, "%s表无当前文档" % label
-        parts.append("%s %s" % (label, total))
-    return True, "，".join(parts)
+def _check_summary_info(cfg, task_id, event_id):
+    path = "/%s/_doc/%s" % (SUMMARY_INFO_INDEX, quote(task_id, safe=""))
+    result = _es_request(cfg, "GET", path, None, expected=(200, 404))
+    if not result.get("found"):
+        return False, "概要页无本任务文档"
+    errors, info = summary_info_schema.validate_summary_doc(result.get("_source") or {}, stored=True)
+    if errors:
+        return False, "概要页结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
+    return True, "概要页已入库，%s" % "；".join(info)
 
 
 _CHECKERS = (
-    _check_event,
-    _check_stage,
-    _check_overview,
-    _check_alert,
-    _check_element,
-    _check_panorama,
+    _check_event_list,
+    _check_event_graph,
+    _check_event_direction,
+    _check_event_relation,
+    _check_entity_list,
+    _check_summary_info,
 )
 
 
 def check_business_complete(task_id, event_id):
     """
-    检查八张业务表是否已按 task_id 入库。
+    检查事件列表、全景图、业务方向聚合、关系图、实体清单、概要页是否都已按 task_id 入库。
     返回: (ok: bool, detail: dict)
     """
     task_id = (task_id or "").strip()
@@ -196,7 +186,7 @@ def check_business_complete(task_id, event_id):
 
 def wait_business_complete(task_id, event_id, interval=None, max_rounds=None):
     """
-    短轮询等待业务入库齐套。
+    短轮询等待事件列表、全景图、业务方向聚合、关系图、实体清单、概要页入库。
     返回: (ok, detail) ；detail 含 attempts。
     """
     interval = COMPLETE_CHECK_INTERVAL if interval is None else int(interval)
@@ -227,5 +217,5 @@ def wait_business_complete(task_id, event_id, interval=None, max_rounds=None):
     out = dict(last_detail)
     out["attempts"] = attempts
     out["polled"] = True
-    out["error"] = out.get("error") or "业务表入库未在时限内齐套"
+    out["error"] = out.get("error") or "事件列表、全景图、方向聚合、关系图、实体清单或概要页未在时限内入库"
     return False, out

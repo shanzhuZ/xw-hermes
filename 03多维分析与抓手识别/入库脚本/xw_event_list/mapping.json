@@ -1,0 +1,75 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "task_id": { "type": "keyword" },
+      "task_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": false },
+      "title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "importance": { "type": "integer" },
+      "add_date": { "type": "date", "format": "yyyy-MM-dd" },
+      "elements_count": { "type": "integer" },
+      "element_types": { "type": "keyword" },
+      "directions": { "type": "keyword" },
+      "verdict": {
+        "properties": {
+          "status": {
+            "type": "text",
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+          },
+          "detail": { "type": "text" }
+        }
+      },
+      "stages": {
+        "type": "nested",
+        "properties": {
+          "key": { "type": "keyword" },
+          "name": { "type": "keyword" },
+          "title": {
+            "type": "text",
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+          },
+          "insight": { "type": "text" },
+          "actor_name": { "type": "keyword" },
+          "actor_type": { "type": "keyword" },
+          "action": {
+            "type": "text",
+            "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+          },
+          "time": { "type": "date", "format": "yyyy-MM-dd" },
+          "importance": { "type": "integer" },
+          "tags": { "type": "keyword" },
+          "elements_count": { "type": "integer" },
+          "element_types": { "type": "keyword" },
+          "directions": { "type": "keyword" },
+          "elements": {
+            "type": "nested",
+            "properties": {
+              "time": { "type": "date", "format": "yyyy-MM-dd||yyyy-MM" },
+              "type": { "type": "keyword" },
+              "name": { "type": "keyword" },
+              "actor_type": { "type": "keyword" },
+              "action": {
+                "type": "text",
+                "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+              },
+              "content": { "type": "text" },
+              "dir": { "type": "keyword" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

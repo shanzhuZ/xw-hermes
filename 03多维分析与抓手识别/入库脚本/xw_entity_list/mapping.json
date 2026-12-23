@@ -1,0 +1,42 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "task_id": { "type": "keyword" },
+      "task_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": false },
+      "stages": {
+        "type": "nested",
+        "properties": {
+          "key": { "type": "keyword" },
+          "name": { "type": "keyword" },
+          "elements": {
+            "type": "nested",
+            "properties": {
+              "time": { "type": "keyword" },
+              "type": { "type": "keyword" },
+              "name": {
+                "type": "text",
+                "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+              },
+              "actor_type": { "type": "keyword" },
+              "action": { "type": "keyword" },
+              "content": { "type": "text" },
+              "dir": { "type": "keyword" },
+              "star": { "type": "integer" },
+              "url": { "type": "keyword", "ignore_above": 2048 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

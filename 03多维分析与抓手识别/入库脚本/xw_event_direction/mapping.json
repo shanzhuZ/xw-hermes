@@ -1,0 +1,49 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "task_id": { "type": "keyword" },
+      "task_title": {
+        "type": "text",
+        "fields": { "keyword": { "type": "keyword", "ignore_above": 512 } }
+      },
+      "keyword_list": { "type": "keyword" },
+      "entity_disambiguation": { "type": "object", "enabled": false },
+      "directions": {
+        "type": "nested",
+        "properties": {
+          "direction_id": { "type": "integer" },
+          "direction_name": { "type": "keyword" },
+          "direction_star": { "type": "integer" },
+          "brief": { "type": "text" },
+          "rows": {
+            "type": "nested",
+            "properties": {
+              "要素": { "type": "keyword" },
+              "名称": {
+                "type": "text",
+                "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
+              },
+              "类型": { "type": "keyword" },
+              "关键词": { "type": "text" },
+              "动作/内容": { "type": "text" },
+              "时间": { "type": "keyword" },
+              "星级": { "type": "integer" },
+              "抓手情况": { "type": "text" },
+              "原文": {
+                "properties": {
+                  "text": { "type": "text" },
+                  "source_id": { "type": "keyword" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
