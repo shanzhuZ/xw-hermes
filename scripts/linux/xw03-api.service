@@ -1,0 +1,19 @@
+[Unit]
+Description=xw-hemres 03 HTTP API (port 18003)
+After=network-online.target xw-hermes-gateway.service
+Wants=xw-hermes-gateway.service
+
+[Service]
+Type=simple
+User=xwhermes
+Group=xwhermes
+WorkingDirectory=/opt/xw-hemres/03多维分析与抓手识别/接口
+EnvironmentFile=/opt/xw-hemres/scripts/linux/xw03.env
+ExecStart=/opt/xw-hemres/venv/bin/python /opt/xw-hemres/03多维分析与抓手识别/接口/server.py
+Restart=on-failure
+RestartSec=5
+# 重启接口会中断进行中任务的后台轮询（Hermes 侧仍会继续跑完并入库），尽量在没有任务时重启
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

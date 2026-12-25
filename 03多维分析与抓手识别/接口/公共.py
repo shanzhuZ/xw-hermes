@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import re
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -19,6 +20,11 @@ HERMES_HOME = os.path.join(PROJECT_ROOT, "hermes-home")
 MATERIAL_ROOT = os.path.join(STAGE03, "素材")
 OUTPUT_ROOT = os.path.join(STAGE03, "输出")
 TASK_SCRIPT_DIR = os.path.join(STAGE03, "入库脚本", "xw_03_task")
+INGEST_ROOT = os.path.join(STAGE03, "入库脚本")
+# 六份临时 JSON 的存放目录：Windows 默认 %TEMP%，Linux 默认 /tmp，可用 XW03_TMP_DIR 指定
+TMP_DIR = os.environ.get("XW03_TMP_DIR") or tempfile.gettempdir()
+# 下发给 Hermes 的入库命令用哪个 python；Linux 建议指向本项目 venv 的绝对路径
+PYTHON_CMD = os.environ.get("XW03_PYTHON", "python")
 
 HOST = os.environ.get("XW03_API_HOST", "0.0.0.0")
 PORT = int(os.environ.get("XW03_API_PORT", "18003"))

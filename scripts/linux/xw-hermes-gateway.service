@@ -1,0 +1,21 @@
+[Unit]
+Description=xw-hemres 03 Hermes gateway (HERMES_HOME=/opt/xw-hemres/hermes-home)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xwhermes
+Group=xwhermes
+WorkingDirectory=/opt/xw-hemres
+EnvironmentFile=/opt/xw-hemres/scripts/linux/xw03.env
+ExecStart=/opt/xw-hemres/scripts/linux/hermes.sh gateway run
+Restart=on-failure
+RestartSec=10
+# 网关首次启动要 2–4 分钟
+TimeoutStartSec=300
+TimeoutStopSec=60
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

@@ -21,7 +21,8 @@ NODE_FIELDS = (
     ("country", "str", True),
     ("directions", "str_list", True),
     ("url", "str", True),
-    # group 可以是字符串，兼多角色时为数组，单独校验
+    # group 始终是数组：只有 1 个分组也写成 ["提案"]，不能写成字符串
+    ("group", "str_list", True),
 )
 EDGE_FIELDS = (
     ("id", "str", True),
@@ -45,22 +46,19 @@ DATE_PENDING = "待核"
 
 
 def _check_group(node, where, errors):
-    if "group" not in node or node.get("group") is None:
-        errors.append("%s 缺少必填字段: group" % where)
-        return
+    """group 已由 _check_fields 按非空字符串数组检查，这里只查枚举和不重复。"""
     value = node.get("group")
-    if isinstance(value, str):
-        items = [value]
-    elif isinstance(value, list) and value:
-        items = value
-    else:
-        errors.append("%s.group 必须是字符串或非空字符串数组" % where)
+    if not isinstance(value, list):
         return
-    for item in items:
+    seen = set()
+    for item in value:
         if not isinstance(item, str) or not item.strip():
-            errors.append("%s.group 必须是字符串或非空字符串数组" % where)
-        elif item not in NODE_GROUPS:
+            continue
+        if item not in NODE_GROUPS:
             errors.append("%s.group 只能是 %s: %s" % (where, "、".join(NODE_GROUPS), item))
+        elif item in seen:
+            errors.append("%s.group 重复: %s" % (where, item))
+        seen.add(item)
 
 
 def _check_date(value, where, errors):
@@ -89,7 +87,7 @@ def validate_relation_doc(doc, stored=False):
     node_ids = set()
     for n_index, node in enumerate(nodes):
         where = "nodes[%s]" % n_index
-        if not _check_fields(node, NODE_FIELDS, where, errors, extra_allowed=("group",)):
+        if not _check_fields(node, NODE_FIELDS, where, errors):
             continue
         node_id = node.get("id")
         if isinstance(node_id, str) and node_id.strip():

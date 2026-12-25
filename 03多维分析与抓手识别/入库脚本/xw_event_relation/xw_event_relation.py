@@ -137,6 +137,10 @@ def ingest_relation(cfg, event_id, task_id, payload):
     stamp = task_stamp.get_task_stamp(task_id)
     if not isinstance(payload, dict):
         raise RuntimeError("关系图 JSON 必须是对象")
+    # 兼容：group 写成单个字符串时，入库前包成单元素数组，库里一律是列表
+    for node in payload.get("nodes") or []:
+        if isinstance(node, dict) and isinstance(node.get("group"), str) and node.get("group").strip():
+            node["group"] = [node["group"].strip()]
     errors, info = event_relation_schema.validate_relation_doc(payload)
     if errors:
         raise RuntimeError("关系图 JSON 不合规，共 %s 处：%s" % (len(errors), "；".join(errors[:20])))

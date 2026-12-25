@@ -10,7 +10,10 @@ import uuid
 
 from 公共 import (
     EVENT_NAME_RE,
+    INGEST_ROOT,
+    PYTHON_CMD,
     REQUIRED_02_KEYS,
+    TMP_DIR,
     get_logger,
     material_dir,
     now_text,
@@ -121,6 +124,21 @@ def build_prompt(event_name, task_id, search_on):
         search_text = "本轮开启网上扩搜，按扩搜规则补搜。"
     else:
         search_text = "禁止联网搜索。02 没有的内容写无法确认。"
+    # 入库脚本和临时 JSON 都用本机绝对路径，Windows/Linux 通用（不再写 %TEMP%\ 与反斜杠相对路径）
+    tables = (
+        ("xw_event_list", "payload"),
+        ("xw_event_graph", "graph"),
+        ("xw_event_direction", "directions"),
+        ("xw_event_relation", "relation"),
+        ("xw_entity_list", "entities"),
+        ("xw_summary_info", "summary"),
+    )
+    commands = []
+    for table, suffix in tables:
+        script = os.path.join(INGEST_ROOT, table, table + ".py")
+        payload = os.path.join(TMP_DIR, "xw03_%s_%s.json" % (event_name, suffix))
+        commands.append('%s "%s" ingest %s --task-id %s --payload "%s"' % (
+            PYTHON_CMD, script, event_name, task_id, payload))
     return (
         "请使用技能「多维分析与抓手识别」，根据素材目录 {event} 中的 02交付.json "
         "完成整轮 03。{search}事件简称用 {event}。本轮 task_id={task_id}。"
@@ -132,21 +150,10 @@ def build_prompt(event_name, task_id, search_on):
         "xw_summary_info（按《xw概要页.docx》的概要页 JSON），六者都入库才算完成。"
         "禁止写输出目录 md、禁止写入库.json、禁止写交接04，也不再写其他业务表。"
         "六份临时 JSON 一起质检 PASS 后分别入库，入库命令必须带 "
-        "--task-id {task_id} 与 --payload <临时 JSON>，例如 "
-        "python 入库脚本\\xw_event_list\\xw_event_list.py ingest {event} "
-        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_payload.json；"
-        "python 入库脚本\\xw_event_graph\\xw_event_graph.py ingest {event} "
-        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_graph.json；"
-        "python 入库脚本\\xw_event_direction\\xw_event_direction.py ingest {event} "
-        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_directions.json；"
-        "python 入库脚本\\xw_event_relation\\xw_event_relation.py ingest {event} "
-        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_relation.json；"
-        "python 入库脚本\\xw_entity_list\\xw_entity_list.py ingest {event} "
-        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_entities.json；"
-        "python 入库脚本\\xw_summary_info\\xw_summary_info.py ingest {event} "
-        "--task-id {task_id} --payload %TEMP%\\xw03_{event}_summary.json。"
+        "--task-id {task_id} 与 --payload <临时 JSON>，临时 JSON 放在 {tmp}，按下面路径写并入库：{commands}。"
         "不要编造 task_id，不要省略。"
-    ).format(event=event_name, search=search_text, task_id=task_id)
+    ).format(event=event_name, search=search_text, task_id=task_id,
+             tmp=TMP_DIR, commands="；".join(commands))
 
 
 def submit_job(body):
