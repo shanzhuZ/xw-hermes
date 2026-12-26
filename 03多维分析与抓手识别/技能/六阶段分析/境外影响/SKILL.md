@@ -1,7 +1,7 @@
 ﻿---
 name: 六阶段境外影响
 description: "分析本案已发生的境外行动、背景对照和未来传导条件。"
-version: 1.5.0
+version: 1.6.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -64,8 +64,8 @@ metadata:
 ## 输出
 
 把本节结论写入事件列表 JSON 中 key=`overseas`、name=`境外影响` 的阶段对象（字段口径见 `D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\入库载荷说明.md`），禁止写 md：
-- `title`：本阶段核心事件标题；`actor_name`：单个主要主体；`actor_type`：主体类型（如参议员、智库、企业）；`action`：主体动作短句；`time`：`YYYY-MM-DD`；`importance`：1–5 整数；`tags`：本阶段关键词（可省）。
-- `elements`：本阶段要素，每个只含 `time`、`type`、`name`、`actor_type`、`action`、`content`、`dir` 七个字段；`type` 只能是 美国主体 / 政治/社会关联力量 / 中美博弈关键词 / 涉华事项 / 国内影响；`dir` 在九方向分析时定，只取 02 方向名单。同期、议题不同的活动可以单列，`content` 写明同期表达，不写联合指挥。
+- `title`：本阶段核心事件标题；`actor_name`：单个主要主体；`actor_type`：主体类型（如参议员、智库、企业）；`action`：主体动作短句；`time`：`YYYY-MM-DD`，也可写年月、年份、区间或「长期」；`importance`：1–5 整数；`tags`：本阶段关键词（可省）。
+- `elements`：本阶段要素，每个只含 `time`、`type`、`name`、`actor_type`、`action`、`content`、`dir` 七个字段；`type` 写该元素的事件动作，如公开信、法案、媒体评论；`dir` 在九方向分析时定，只取 02 方向名单。同期、议题不同的活动可以单列，`content` 写明同期表达，不写联合指挥。
 - `insight`（关键抓手）由抓手分析补写；`elements_count`、`element_types`、`directions` 由总入口步骤 4 用代码计算。
 
 文首标题：`# {事件简称} 境外影响阶段分析`

@@ -102,7 +102,14 @@ def _check_event_relation(cfg, task_id, event_id):
     result = _es_request(cfg, "GET", path, None, expected=(200, 404))
     if not result.get("found"):
         return False, "关系图无本任务文档"
-    errors, info = event_relation_schema.validate_relation_doc(result.get("_source") or {}, stored=True)
+    try:
+        _, data = load_delivery(os.path.join(STAGE03, "素材", event_id))
+        directions = inventory(data).get("directions") or []
+    except Exception as exc:
+        return False, "关系图无法读取 02 交付：%s" % exc
+    errors, info = event_relation_schema.validate_relation_doc(
+        result.get("_source") or {}, stored=True, allowed_directions=directions
+    )
     if errors:
         return False, "关系图结构不合规 %s 处：%s" % (len(errors), "；".join(errors[:5]))
     return True, "关系图已入库，%s" % "；".join(info)

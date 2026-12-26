@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""关系图 JSON 校验：严格按《关系图字段.docx》，只允许文档列出的字段。
+"""关系图 JSON 校验。
 
 质检脚本和 xw_event_relation 入库脚本共用这一份规则。
 结构：nodes 实体节点 + edges 实体关联。
+directions 取 02 方向名单；背景节点允许空方向、空分组、空链接。
 """
 
 from __future__ import print_function
 
-from event_list_schema import TASK_FIELDS, _check_fields, _is_day, _is_month
+from event_list_schema import TASK_FIELDS, _check_fields, _is_day, _is_month, _is_year, direction_allowed
 
 DOC_FIELDS = (
     ("nodes", "obj_list", True),
@@ -19,10 +20,10 @@ NODE_FIELDS = (
     ("name", "str", True),
     ("desc", "str", True),
     ("country", "str", True),
-    ("directions", "str_list", True),
-    ("url", "str", True),
-    # group 始终是数组：只有 1 个分组也写成 ["提案"]，不能写成字符串
-    ("group", "str_list", True),
+    ("directions", "str_list0", True),
+    ("url", "str0", True),
+    # group 始终是数组：只有 1 个分组也写成 ["提案"]，不能写成字符串；背景节点允许空数组
+    ("group", "str_list0", True),
 )
 EDGE_FIELDS = (
     ("id", "str", True),
@@ -35,10 +36,9 @@ EDGE_FIELDS = (
 
 # 文档第四节枚举值
 NODE_TYPES = ("人员", "组织", "法案", "报告", "媒体", "企业", "事件", "议题", "影响对象")
-NODE_DIRECTIONS = ("美西", "NGO", "媒体", "智库", "企业", "宗教组织", "州地方",
-                   "政府机构", "盟友", "反华势力", "境内关联", "社交平台")
 NODE_GROUPS = ("提案", "承接", "舆论宣传", "国内数据流出", "资金支持", "人员参与",
-               "资源提供", "组织协调", "反对退出", "响应承接", "反华势力介入")
+               "资源提供", "组织协调", "反对退出", "响应承接", "反华势力介入",
+               "执行", "影响", "数据提供", "反对")
 EDGE_TYPES = ("提出", "联署", "支持", "资助", "人员参与", "数据提供", "资源提供",
               "舆论宣传", "组织协调", "反对", "响应承接", "影响", "升级", "执行", "产出")
 # 日期不明时文档允许只到月或标「待核」
@@ -46,7 +46,7 @@ DATE_PENDING = "待核"
 
 
 def _check_group(node, where, errors):
-    """group 已由 _check_fields 按非空字符串数组检查，这里只查枚举和不重复。"""
+    """group 已由 _check_fields 按字符串数组检查，这里只查枚举和不重复。"""
     value = node.get("group")
     if not isinstance(value, list):
         return
@@ -65,15 +65,16 @@ def _check_date(value, where, errors):
     if not isinstance(value, str) or not value.strip():
         return
     text = value.strip()
-    if text == DATE_PENDING or _is_day(text) or _is_month(text):
+    if text == DATE_PENDING or _is_day(text) or _is_month(text) or _is_year(text):
         return
-    errors.append("%s.date 应为 YYYY-MM-DD、YYYY-MM 或 待核: %s" % (where, text))
+    errors.append("%s.date 应为 YYYY-MM-DD、YYYY-MM、YYYY 或 待核: %s" % (where, text))
 
 
-def validate_relation_doc(doc, stored=False):
+def validate_relation_doc(doc, stored=False, allowed_directions=None):
     """
     校验一份关系图 JSON。
     stored：校验已入库文档时为 True，允许任务头盖章的 TASK_FIELDS。
+    allowed_directions：02 方向名单，给了就要求节点 directions 在名单里。
     返回 (errors, info)。
     """
     errors, info = [], []
@@ -97,9 +98,10 @@ def validate_relation_doc(doc, stored=False):
         node_type = node.get("type")
         if isinstance(node_type, str) and node_type.strip() and node_type not in NODE_TYPES:
             errors.append("%s.type 只能是 %s: %s" % (where, "、".join(NODE_TYPES), node_type))
+        allowed_dirs = set(allowed_directions or [])
         for value in node.get("directions") or []:
-            if isinstance(value, str) and value not in NODE_DIRECTIONS:
-                errors.append("%s.directions 只能是 %s: %s" % (where, "、".join(NODE_DIRECTIONS), value))
+            if allowed_dirs and isinstance(value, str) and not direction_allowed(value, allowed_dirs):
+                errors.append("%s.directions 不在 02 方向名单中: %s" % (where, value))
         _check_group(node, where, errors)
 
     edges = doc.get("edges") if isinstance(doc.get("edges"), list) else []

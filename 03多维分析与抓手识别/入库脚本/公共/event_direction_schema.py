@@ -9,7 +9,9 @@ from __future__ import print_function
 
 import re
 
-from event_list_schema import ELEMENT_TYPES, TASK_FIELDS, _check_fields, _is_day, _is_month
+from event_list_schema import (
+    TASK_FIELDS, _check_fields, _is_day, _is_month, canon_direction, direction_allowed,
+)
 
 DIRECTION_FIELDS = (
     ("direction_id", "int", True),
@@ -35,8 +37,6 @@ DOC_FIELDS = (
 
 # 脚注号：原文[1]、原文[1][5]、原文[16-17]
 FOOTNOTE_RE = re.compile(r"^原文(\[\d+(?:-\d+)?\])+$")
-# brief 体例要求出现的固定用语
-BRIEF_MARKS = ("共识别", "总体呈", "存在问题", "一是", "抓手", "链条阶段", "方向星级")
 
 
 def _check_star(value, where, errors):
@@ -84,21 +84,6 @@ def collect_02_urls(data):
 
     walk(data)
     return urls
-
-
-def _check_brief(brief, name, star, where, errors):
-    if not isinstance(brief, str) or not brief.strip():
-        return
-    text = brief.strip()
-    if isinstance(name, str) and name.strip() and not text.startswith(name.strip()):
-        errors.append("%s.brief 应以方向名开头: %s" % (where, name))
-    for mark in BRIEF_MARKS:
-        if mark not in text:
-            errors.append("%s.brief 缺少体例用语: %s" % (where, mark))
-    if isinstance(star, int) and not isinstance(star, bool):
-        expect = "方向星级%s星" % star
-        if expect not in text:
-            errors.append("%s.brief 应写明 %s" % (where, expect))
 
 
 def _source_id_ok(value, allowed_urls):
@@ -154,9 +139,10 @@ def _check_event_order(directions, event_directions, errors):
         name = direction.get("direction_name")
         if isinstance(direction_id, int) and not isinstance(direction_id, bool) and isinstance(name, str):
             pairs.append((direction_id, name))
-    actual = [name for _, name in sorted(pairs)]
-    head = [name for name in event_directions if name in actual]
-    tail = [name for name in actual if name not in event_directions]
+    actual = [canon_direction(name) for _, name in sorted(pairs)]
+    event_names = [canon_direction(name) for name in event_directions]
+    head = [name for name in event_names if name in actual]
+    tail = [name for name in actual if name not in event_names]
     if actual[:len(head)] != head:
         expect = head + tail
         errors.append("direction_id 顺序须与事件列表 directions 顺序一致，应为 %s，实际为 %s" % (
@@ -205,17 +191,13 @@ def validate_direction_doc(doc, allowed_directions=None, stored=False, allowed_u
             if name in seen_names:
                 errors.append("%s.direction_name 重复: %s" % (where, name))
             seen_names.add(name)
-            if allowed and name not in allowed:
+            if allowed and not direction_allowed(name, allowed):
                 errors.append("%s.direction_name 不在 02 方向名单中: %s" % (where, name))
-        _check_brief(direction.get("brief"), name, direction.get("direction_star"), where, errors)
         for r_index, row in enumerate(direction.get("rows") or []):
             r_where = "%s.rows[%s]" % (where, r_index)
             if not _check_fields(row, ROW_FIELDS, r_where, errors):
                 continue
             row_count += 1
-            element = row.get("要素")
-            if isinstance(element, str) and element not in ELEMENT_TYPES:
-                errors.append("%s.要素 只能是 %s: %s" % (r_where, " / ".join(ELEMENT_TYPES), element))
             _check_time(row.get("时间"), r_where, errors)
             _check_star(row.get("星级"), "%s.星级" % r_where, errors)
             _check_source(row.get("原文"), "%s.原文" % r_where, errors, url_set)

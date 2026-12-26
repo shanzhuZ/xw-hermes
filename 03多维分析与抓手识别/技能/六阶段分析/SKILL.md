@@ -1,7 +1,7 @@
 ﻿---
 name: 六阶段分析
 description: "03六阶段分析总控。按热点、源头、法案、承接、境外影响、国内影响依次执行分阶段技能，并汇总成六阶段分析。"
-version: 1.7.0
+version: 1.8.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]

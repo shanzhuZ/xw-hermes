@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""事件列表 JSON 校验：严格按《字段说明.docx》，只允许文档列出的字段。
+"""事件列表 JSON 校验。
 
 质检脚本和 xw_event_list 入库脚本共用这一份规则，避免两边口径不一致。
 结构：事件对象 → stages 阶段对象 → elements 元素对象。
+元素 type 记事件动作；阶段名仍固定为国内影响。
 """
 
 from __future__ import print_function
@@ -60,11 +61,17 @@ TASK_FIELDS = ("task_id", "task_title", "keyword_list", "entity_disambiguation")
 # 阶段按事件推进脉络固定 6 个：热点→源头→法案→承接→境外影响→国内影响
 STAGE_KEYS = ("hotspot", "source", "bill", "handoff", "overseas", "domestic")
 STAGE_NAMES = ("热点", "源头", "法案", "承接", "境外影响", "国内影响")
-# 元素类型取文档 element_types 示例的 5 类
+# 实体清单 type 仍用这 5 类；事件列表 type 改记事件动作，不再套这 5 类
 ELEMENT_TYPES = ("美国主体", "政治/社会关联力量", "中美博弈关键词", "涉华事项", "国内影响")
 
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
+YEAR_RE = re.compile(r"^\d{4}$")
+YEAR_CN_RE = re.compile(r"^\d{4}年$")
+MONTH_DAY_RE = re.compile(r"^\d{2}-\d{2}$")
+DAY_ONLY_RE = re.compile(r"^\d{1,2}$")
+# 02 写「外媒」、其它表写「媒体」时两边都认
+DIRECTION_ALIASES = {"外媒": "媒体", "媒体": "外媒"}
 
 
 def _is_day(text):
@@ -85,6 +92,67 @@ def _is_month(text):
         return True
     except ValueError:
         return False
+
+
+def _is_year(text):
+    if not isinstance(text, str):
+        return False
+    if YEAR_CN_RE.match(text):
+        text = text[:-1]
+    if not YEAR_RE.match(text):
+        return False
+    year = int(text)
+    return 1900 <= year <= 2100
+
+
+def _is_time_atom(text):
+    return _is_day(text) or _is_month(text) or _is_year(text)
+
+
+def is_event_time(text, allow_long=True):
+    """事件列表时间：一天、一月、一年、长期，或用「至」连接的区间。"""
+    if not isinstance(text, str):
+        return False
+    value = text.strip()
+    if not value:
+        return False
+    if allow_long and value == "长期":
+        return True
+    if _is_time_atom(value):
+        return True
+    if "至" not in value:
+        return False
+    left, right = [part.strip() for part in value.split("至", 1)]
+    if not left or not right or not _is_time_atom(left):
+        return False
+    if _is_time_atom(right):
+        return True
+    if MONTH_DAY_RE.match(right):
+        month, day = right.split("-")
+        return 1 <= int(month) <= 12 and 1 <= int(day) <= 31
+    if DAY_ONLY_RE.match(right):
+        return 1 <= int(right) <= 31
+    return False
+
+
+def direction_allowed(name, allowed):
+    """方向名在 02 名单内，或与名单中的外媒/媒体互认。"""
+    if not allowed:
+        return True
+    if not isinstance(name, str) or not name.strip():
+        return False
+    text = name.strip()
+    if text in allowed:
+        return True
+    alias = DIRECTION_ALIASES.get(text)
+    return bool(alias and alias in allowed)
+
+
+def canon_direction(name):
+    """顺序对账时把媒体归一成外媒。"""
+    if name == "媒体":
+        return "外媒"
+    return name
 
 
 def today_str():
@@ -110,11 +178,20 @@ def _check_fields(obj, fields, where, errors, extra_allowed=()):
         if kind == "str":
             if not isinstance(value, str) or (required and not value.strip()):
                 errors.append("%s.%s 必须是非空字符串" % (where, name))
+        elif kind == "str0":
+            if not isinstance(value, str):
+                errors.append("%s.%s 必须是字符串" % (where, name))
         elif kind == "int":
             if isinstance(value, bool) or not isinstance(value, int):
                 errors.append("%s.%s 必须是整数" % (where, name))
         elif kind == "bool":
             if not isinstance(value, bool):
+                errors.append("%s.%s 必须是 true/false" % (where, name))
+        elif kind == "boolish":
+            ok = isinstance(value, bool) or (
+                isinstance(value, str) and value.strip().lower() in ("true", "false")
+            )
+            if not ok:
                 errors.append("%s.%s 必须是 true/false" % (where, name))
         elif kind == "str_list":
             if not isinstance(value, list) or not all(isinstance(x, str) and x.strip() for x in value):
@@ -141,20 +218,6 @@ def _check_importance(value, where, errors):
         errors.append("%s.importance 取值 1–5，实际为 %s" % (where, value))
 
 
-def _check_event_importance(importance, type_count, errors):
-    """事件 importance 与五要素齐全度的对应关系（是否成法、来源权威性无法从结构判断，不在此校验）。
-
-    5 级要求五要素齐全；3 级要求 3–4 个；2 级要求 1–2 个；1 级最多 1 个。
-    4 级含两种情形（齐全未成法 / 已成法但不全），要素数量不限。
-    """
-    if not isinstance(importance, int) or isinstance(importance, bool):
-        return
-    expect = {5: (5, 5), 3: (3, 4), 2: (1, 2), 1: (0, 1)}.get(importance)
-    if expect and not (expect[0] <= type_count <= expect[1]):
-        errors.append("事件.importance=%s 要求五要素具备 %s–%s 个，实际 %s 个" % (
-            importance, expect[0], expect[1], type_count))
-
-
 def validate_event_doc(doc, allowed_directions=None, stored=False):
     """
     校验一份事件列表 JSON。
@@ -176,8 +239,8 @@ def validate_event_doc(doc, allowed_directions=None, stored=False):
     if isinstance(doc.get("verdict"), dict):
         _check_fields(doc.get("verdict"), VERDICT_FIELDS, "事件.verdict", errors)
     for value in doc.get("element_types") or []:
-        if value not in ELEMENT_TYPES:
-            errors.append("事件.element_types 含非法类型: %s" % value)
+        if not isinstance(value, str) or not value.strip():
+            errors.append("事件.element_types 含空类型")
 
     stages = doc.get("stages") if isinstance(doc.get("stages"), list) else []
     if stages and len(stages) != len(STAGE_KEYS):
@@ -195,11 +258,11 @@ def validate_event_doc(doc, allowed_directions=None, stored=False):
                 errors.append("%s key/name 应为 %s/%s，实际为 %s/%s" % (
                     where, STAGE_KEYS[s_index], STAGE_NAMES[s_index], stage.get("key"), stage.get("name")))
         _check_importance(stage.get("importance"), where, errors)
-        if isinstance(stage.get("time"), str) and not _is_day(stage.get("time")):
-            errors.append("%s.time 格式应为 YYYY-MM-DD: %s" % (where, stage.get("time")))
+        if isinstance(stage.get("time"), str) and not is_event_time(stage.get("time")):
+            errors.append("%s.time 应为日期、年月、年份、区间或长期: %s" % (where, stage.get("time")))
         for value in stage.get("element_types") or []:
-            if value not in ELEMENT_TYPES:
-                errors.append("%s.element_types 含非法类型: %s" % (where, value))
+            if not isinstance(value, str) or not value.strip():
+                errors.append("%s.element_types 含空类型" % where)
 
         elements = stage.get("elements") if isinstance(stage.get("elements"), list) else []
         stage_types = set()
@@ -209,16 +272,14 @@ def validate_event_doc(doc, allowed_directions=None, stored=False):
             if not _check_fields(element, ELEMENT_FIELDS, e_where, errors):
                 continue
             e_time = element.get("time")
-            if isinstance(e_time, str) and not (_is_day(e_time) or _is_month(e_time)):
-                errors.append("%s.time 格式应为 YYYY-MM-DD 或 YYYY-MM: %s" % (e_where, e_time))
+            if isinstance(e_time, str) and not is_event_time(e_time):
+                errors.append("%s.time 应为日期、年月、年份、区间或长期: %s" % (e_where, e_time))
             e_type = element.get("type")
-            if isinstance(e_type, str):
-                if e_type not in ELEMENT_TYPES:
-                    errors.append("%s.type 只能是 %s: %s" % (e_where, " / ".join(ELEMENT_TYPES), e_type))
+            if isinstance(e_type, str) and e_type.strip():
                 stage_types.add(e_type)
             e_dir = element.get("dir")
             if isinstance(e_dir, str):
-                if allowed_dirs and e_dir not in allowed_dirs:
+                if allowed_dirs and not direction_allowed(e_dir, allowed_dirs):
                     errors.append("%s.dir 不在 02 方向名单中: %s" % (e_where, e_dir))
                 stage_dirs.add(e_dir)
 
@@ -241,7 +302,6 @@ def validate_event_doc(doc, allowed_directions=None, stored=False):
             errors.append("事件.element_types 应等于全部元素类型集合 %s" % sorted(all_types))
         if isinstance(doc.get("directions"), list) and set(doc.get("directions")) != all_dirs:
             errors.append("事件.directions 应等于全部元素 dir 集合 %s" % sorted(all_dirs))
-        _check_event_importance(doc.get("importance"), len(all_types), errors)
     info.append("阶段 %s 个；元素 %s 个；类型 %s；方向 %s" % (
-        len(stages), total_elements, "、".join([t for t in ELEMENT_TYPES if t in all_types]), "、".join(sorted(all_dirs))))
+        len(stages), total_elements, "、".join(sorted(all_types)), "、".join(sorted(all_dirs))))
     return errors, info

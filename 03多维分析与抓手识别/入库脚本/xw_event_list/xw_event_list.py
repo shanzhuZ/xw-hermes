@@ -135,11 +135,35 @@ def material_rules(event_id):
         return []
 
 
+def _mapping_time_type(mapping, index_name, field_path):
+    """读取当前索引里 stages.time 或 stages.elements.time 的字段类型。"""
+    props = ((mapping.get(index_name) or {}).get("mappings") or {}).get("properties") or {}
+    stages = (props.get("stages") or {}).get("properties") or {}
+    if field_path == "stage":
+        return (stages.get("time") or {}).get("type")
+    elements = (stages.get("elements") or {}).get("properties") or {}
+    return (elements.get("time") or {}).get("type")
+
+
 def ensure_mapping(cfg):
     """索引不存在则建；已存在则补齐 mapping.json 中的新字段（ES 只允许追加字段）。"""
     if not index_exists(cfg):
         create_index(cfg, recreate=False)
         return
+    current = es_request(cfg, "GET", "/%s/_mapping" % cfg["index"])
+    stage_type = _mapping_time_type(current, cfg["index"], "stage")
+    elem_type = _mapping_time_type(current, cfg["index"], "element")
+    # date 不能改成 keyword，区间时间和「长期」写入前必须先换成 keyword
+    if stage_type and stage_type != "keyword":
+        raise RuntimeError(
+            "xw_event_list 阶段 time 仍是 %s，区间时间和「长期」需要 keyword。"
+            "ES 不能把 date 直接改成 keyword，请重建该索引后再入库。" % stage_type
+        )
+    if elem_type and elem_type != "keyword":
+        raise RuntimeError(
+            "xw_event_list 元素 time 仍是 %s，区间时间和「长期」需要 keyword。"
+            "ES 不能把 date 直接改成 keyword，请重建该索引后再入库。" % elem_type
+        )
     props = load_json(MAPPING_PATH)["mappings"]["properties"]
     es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
 

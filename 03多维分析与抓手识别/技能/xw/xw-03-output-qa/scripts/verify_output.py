@@ -144,7 +144,9 @@ def main():
         try:
             with open(args.relation, encoding="utf-8") as f:
                 relation_doc = json.load(f)
-            r_errors, r_info = event_relation_schema.validate_relation_doc(relation_doc)
+            r_errors, r_info = event_relation_schema.validate_relation_doc(
+                relation_doc, allowed_directions=inv["directions"]
+            )
             errors.extend(["关系图：" + e for e in r_errors])
             info.extend(["关系图：" + i for i in r_info])
         except Exception as exc:

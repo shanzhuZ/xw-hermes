@@ -9,7 +9,7 @@ from __future__ import print_function
 
 import re
 
-from event_list_schema import ELEMENT_TYPES, TASK_FIELDS, _check_fields, _is_day, _is_month
+from event_list_schema import ELEMENT_TYPES, TASK_FIELDS, _check_fields, _is_day, _is_month, direction_allowed
 
 DOC_FIELDS = (
     ("stages", "obj_list", True),
@@ -88,7 +88,7 @@ def validate_entity_doc(doc, allowed_directions=None, stored=False):
             if isinstance(e_type, str) and e_type.strip() and e_type not in ELEMENT_TYPES:
                 errors.append("%s.type 只能是 %s: %s" % (e_where, "、".join(ELEMENT_TYPES), e_type))
             e_dir = element.get("dir")
-            if allowed and isinstance(e_dir, str) and e_dir.strip() and e_dir not in allowed:
+            if allowed and isinstance(e_dir, str) and e_dir.strip() and not direction_allowed(e_dir, allowed):
                 errors.append("%s.dir 不在 02 方向名单 %s 中: %s" % (e_where, "、".join(sorted(allowed)), e_dir))
             star = element.get("star")
             if isinstance(star, int) and not isinstance(star, bool) and not (1 <= star <= 5):

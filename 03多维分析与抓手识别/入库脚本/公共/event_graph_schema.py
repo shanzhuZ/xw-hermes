@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
-"""全景图 JSON 校验：严格按《数据示例全景图.docx》，只允许文档列出的字段。
+"""全景图 JSON 校验。
 
 质检脚本和 xw_event_graph 入库脚本共用这一份规则。
 结构：title + fields + relationFields + nodes（含 evidence）+ relations。
 fields / relationFields 是固定元说明，由脚本统一填写，模型可以不写。
+关系 tag 写本条关系性质用语；chinaDirect 入库前转成布尔。
 """
 
 from __future__ import print_function
 
-from event_list_schema import TASK_FIELDS, _check_fields
+from event_list_schema import TASK_FIELDS, _check_fields, direction_allowed
 
 GRAPH_FIELDS = (
     ("title", "str", True),
@@ -21,7 +22,7 @@ NODE_FIELDS = (
     ("id", "str", True),
     ("name", "str", True),
     ("kind", "str", True),
-    ("chinaDirect", "bool", True),
+    ("chinaDirect", "boolish", True),
     ("directions", "str_list", True),
     ("date", "str", False),
     ("url", "str", False),
@@ -49,10 +50,6 @@ RELATION_FIELDS = (
 
 # 关系所处阶段，与事件列表阶段 name 一致
 RELATION_STATES = ("热点", "源头", "法案", "承接", "境外影响", "国内影响")
-# 关系性质取文档列出的 13 类
-RELATION_TAGS = ("提案", "资金支持", "合作", "提供数据", "引用", "作证", "政策倡议",
-                 "监管行动", "股权投资", "合同采购", "公开表态", "反对", "转交")
-
 # 文档第四节元说明，入库时统一写入
 FIELDS_META = {
     "id": "节点唯一标识（单实体一节点）",
@@ -79,11 +76,31 @@ RELATION_FIELDS_META = {
 }
 
 
+def _as_bool(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text == "true":
+            return True
+        if text == "false":
+            return False
+    return value
+
+
 def fill_meta(doc):
-    """fields / relationFields 固定为文档元说明，模型写的值一律覆盖。"""
+    """fields / relationFields 固定为文档元说明；chinaDirect 字符串转成布尔后再入库。"""
     doc = dict(doc)
     doc["fields"] = dict(FIELDS_META)
     doc["relationFields"] = dict(RELATION_FIELDS_META)
+    nodes = []
+    for node in doc.get("nodes") or []:
+        if isinstance(node, dict):
+            node = dict(node)
+            if "chinaDirect" in node:
+                node["chinaDirect"] = _as_bool(node.get("chinaDirect"))
+        nodes.append(node)
+    doc["nodes"] = nodes
     return doc
 
 
@@ -117,10 +134,11 @@ def validate_graph_doc(doc, allowed_directions=None, stored=False):
             if node_id in node_ids:
                 errors.append("%s.id 重复: %s（单实体一节点）" % (where, node_id))
             node_ids.add(node_id)
-        if node.get("chinaDirect") is True:
+        china_value = _as_bool(node.get("chinaDirect"))
+        if china_value is True:
             china_count += 1
         for value in node.get("directions") or []:
-            if allowed_dirs and isinstance(value, str) and value not in allowed_dirs:
+            if allowed_dirs and isinstance(value, str) and not direction_allowed(value, allowed_dirs):
                 errors.append("%s.directions 不在 02 方向名单中: %s" % (where, value))
         for e_index, ev in enumerate(node.get("evidence") or []):
             _check_fields(ev, NODE_EVIDENCE_FIELDS, "%s.evidence[%s]" % (where, e_index), errors)
@@ -141,8 +159,7 @@ def validate_graph_doc(doc, allowed_directions=None, stored=False):
             errors.append("%s from 与 to 相同: %s" % (where, rel.get("from")))
         if isinstance(rel.get("state"), str) and rel.get("state") not in RELATION_STATES:
             errors.append("%s.state 只能是 %s: %s" % (where, " / ".join(RELATION_STATES), rel.get("state")))
-        if isinstance(rel.get("tag"), str) and rel.get("tag") not in RELATION_TAGS:
-            errors.append("%s.tag 只能是 %s: %s" % (where, "、".join(RELATION_TAGS), rel.get("tag")))
+        # tag 写本条关系的性质用语，不再限定 13 类固定枚举
 
     isolated = sorted(node_ids - linked)
     if isolated:

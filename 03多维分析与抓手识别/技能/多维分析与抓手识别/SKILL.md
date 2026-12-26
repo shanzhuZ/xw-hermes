@@ -1,7 +1,7 @@
 ---
 name: 多维分析与抓手识别
 description: "03总入口。确认事件后完成六阶段、九方向、抓手分析，按《字段说明.docx》组装事件列表 JSON、按《数据示例全景图.docx》组装全景图 JSON、按《xw业务方向聚合.docx》组装方向聚合 JSON、按《关系图字段.docx》组装关系图 JSON、按《清单.docx》组装实体清单 JSON、按《xw概要页.docx》组装概要页 JSON，分别写入 Elasticsearch xw_event_list、xw_event_graph、xw_event_direction、xw_event_relation、xw_entity_list、xw_summary_info。不写 md、不写入库.json、不做交接04。"
-version: 3.2.0
+version: 3.3.0
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -111,7 +111,7 @@ Hermes 可能压缩或裁剪旧工具输出。压缩前后都以临时 JSON 文�
 - 结构固定：事件对象 → 6 个 `stages` → 各阶段 `elements`。
 - **只写《字段说明.docx》列出的字段，外加事件总体研判 `verdict`（`status`、`detail`）**，不写 `event_id`、`task_id`、证据编号、事实/推测标注等额外字段。
 - 各级 `elements_count`、`element_types`、`directions` 用代码从 elements 计算后写入。
-- `add_date` 是入库日期，由入库脚本自动填当天，可以不写；元素 `dir` 只取 02 方向名单。
+- `add_date` 是入库日期，由入库脚本自动填当天，可以不写。元素 `type` 写事件动作；阶段和元素 `time` 可写日期、年月、年份、区间或「长期」。元素 `dir` 取 02 方向名单，「外媒」与「媒体」互认。
 - 不写 `task_id`、`task_title`、`keyword_list`、`entity_disambiguation`，这 4 个字段由入库脚本按 `--task-id` 从任务头盖章。
 - 禁止复用旧 `入库.json`，禁止解析旧 md，禁止编造。
 
@@ -119,46 +119,46 @@ Hermes 可能压缩或裁剪旧工具输出。压缩前后都以临时 JSON 文�
 
 - 只写 `title`、`nodes`、`relations`；`fields`、`relationFields` 由入库脚本填写；不写任务头 4 个字段。
 - 节点单实体一节点，`id` 唯一；`directions` 只取 02 方向名单；每个节点至少 1 条 `evidence`。
-- 关系 `from`/`to` 必须是已有节点 id；`state` 取 6 个阶段名；`tag` 取文档 13 类关系性质；不要留孤立节点。
+- 关系 `from`/`to` 必须是已有节点 id；`state` 取 6 个阶段名；`tag` 写本条关系的性质用语，如媒体报道、立法程序；不要留孤立节点。
 - 节点和关系与事件列表的阶段、元素保持一致，不得新增素材里没有的主体或关系。
 
 业务方向聚合 JSON 写到第三个临时文件（例如 `%TEMP%\xw03_{事件简称}_directions.json`），字段见 `入库脚本\入库载荷说明.md` 的「业务方向聚合 JSON」：
 
 - 顶层只写 `directions`；不写任务头 4 个字段。
 - `direction_name` 只取 02 方向名单，`direction_id` 从 1 连续编号，顺序与事件列表 `directions` 一致（用代码按事件列表 `directions` 排序后再编号），事件列表里没有的方向排在最后。事件列表必须先于方向聚合入库，入库脚本会读它核对顺序。
-- `brief` 按说明里的体例写：以方向名开头，含共识别、总体呈、存在问题、一是、抓手、链条阶段，并写「方向星级N星」。
-- `rows` 的 `要素` 只能是 5 类要素；`时间` 只写一个 `YYYY-MM-DD` 或 `YYYY-MM`；`原文.source_id` 优先写本轮 02 交付中的 URL，没有 URL 才写脚注号，不要写 `mat_` 编号。`抓手情况` 写已证实什么、未证实什么。`direction_star` 和行星级按证据强弱打分，不要各方向统一给同一个分。
+- `brief` 写方向整体研判，可以按体例写，也可以写成事实段落。
+- `rows` 的 `要素` 写具体事项名；`时间` 只写一个 `YYYY-MM-DD` 或 `YYYY-MM`；`原文.source_id` 优先写本轮 02 交付中的 URL，没有 URL 才写脚注号，不要写 `mat_` 编号。`抓手情况` 写已证实什么、未证实什么。`direction_star` 和行星级按证据强弱打分，不要各方向统一给同一个分。
 - 行里的主体、动作要和事件列表、全景图对得上，不得新增素材里没有的内容。
 
 关系图 JSON 写到第四个临时文件（例如 `%TEMP%\xw03_{事件简称}_relation.json`），字段见 `入库脚本\入库载荷说明.md` 的「关系图 JSON」：
 
 - 顶层只写 `nodes`、`edges`；不写任务头 4 个字段。
 - 节点 `id` 用 `N001` 起连续编号，边 `id` 用 `E001` 起连续编号，均不重复。
-- 节点 8 个字段都必填：`id`、`type`、`name`、`desc`、`country`、`directions`、`url`、`group`。`type` 只取 9 类节点类型；`directions` 只取文档 12 个渠道/阵营（美西、NGO、媒体、智库、企业、宗教组织、州地方、政府机构、盟友、反华势力、境内关联、社交平台），不是 02 方向名单；`group` 始终写数组，只取 11 类业务分组，只有 1 个分组也写 `["提案"]`，兼多角色时多个值都放进数组；`url` 主页优先，没有主页写原文/文章链接，不得编造。
-- 边 6 个字段都必填：`id`、`source`、`target`、`type`、`label`、`date`。`source`/`target` 必须是已有节点 id；`type` 只取 15 类关系类型；`label` 一句话写清谁对谁做了什么；`date` 写 `YYYY-MM-DD`，不明确时只写到月 `YYYY-MM` 或写「待核」。人员、组织、法案、事件、议题分开建节点。历史对照单独成边。法案修订、全院通过、呈交等状态变化，允许 `source` 与 `target` 同为该法案节点。
+- 节点 8 个字段都必填：`id`、`type`、`name`、`desc`、`country`、`directions`、`url`、`group`。`type` 只取 9 类节点类型；`directions` 取 02 方向名单，背景节点允许空数组；`group` 始终写数组，取业务分组（含执行、影响、数据提供、反对），只有 1 个分组也写 `["提案"]`，兼多角色时多个值都放进数组，背景节点允许空数组；`url` 主页优先，没有主页写原文/文章链接，确实没有写空字符串，不得编造。
+- 边 6 个字段都必填：`id`、`source`、`target`、`type`、`label`、`date`。`source`/`target` 必须是已有节点 id；`type` 只取 15 类关系类型；`label` 一句话写清谁对谁做了什么；`date` 写 `YYYY-MM-DD`，不明确时只写到月 `YYYY-MM`、只写年 `YYYY` 或写「待核」。人员、组织、法案、事件、议题分开建节点。历史对照单独成边。法案修订、全院通过、呈交等状态变化，允许 `source` 与 `target` 同为该法案节点。
 - 节点和边与事件列表、全景图保持一致，不得新增素材里没有的主体或关系。
 
 实体清单 JSON 写到第五个临时文件（例如 `%TEMP%\xw03_{事件简称}_entities.json`），字段见 `入库脚本\入库载荷说明.md` 的「实体清单 JSON」：
 
 - 顶层只写 `stages`；不写任务头 4 个字段。
 - 阶段固定 6 个，顺序和 key 按《清单.docx》：`source` 源头、`hotspot` 热点、`bill` 法案、`carry` 承接、`overseas` 境外影响、`domestic` 国内影响。注意和事件列表不同：源头在热点之前，承接的 key 是 `carry`。
-- 每条要素 9 个字段都必填：`time`、`type`（5 类要素之一）、`name`、`actor_type`、`action`、`content`、`dir`（只取 02 方向名单）、`star`（1–5）、`url`（有主页或原文链接就写该链接，确实没有才写 `#`，不得留空字符串）。
+- 每条要素 9 个字段都必填：`time`、`type`（5 类要素之一）、`name`、`actor_type`、`action`、`content`、`dir`（取 02 方向名单；「外媒」与「媒体」互认）、`star`（1–5）、`url`（有主页或原文链接就写该链接，确实没有才写 `#`，不得留空字符串）。
 - 一个主体一次动作一行。关联组织、家属、评论员单独成行，不并进另一主体的 `content`。
 - `content` 只写一句话，说清做了什么、涉及什么、到什么程度。素材里已有的人数、签名数、案号、法案号必须写入。不带【事实】【推测】【无法确认】等标签，不写「注：」「据02」「日期取自URL」「时间按…标注」这类过程说明。组织自述写「组织称」。不确定的部分用「尚未确认」「尚未核实」「未证明」「未见」等措辞写进同一句。
 - `star` 按这个主体本身的证据强弱逐条打分，不得照抄阶段 `importance`，也不要一个阶段统一给一个分：5＝一手材料证实，且是本事件的核心推动者；4＝有直接材料证实其动作；3＝有材料，但职务、内容等关键信息缺失；2＝只有单一或间接来源；1＝只是关联线索，待核实。
 - `time` 写事件本身发生的时间：`YYYY-MM-DD`；只知道月份写 `YYYY-MM`，只知道年份写 `YYYY`。禁止用素材收录月、任务下发月、入库日期顶替。连大致年份都确认不了的条目不写进清单。
 - `action` 写 2–6 字的短动作词，如演讲、主办、提案、联署、报道、接收转交、出席作证、引用、提及、案例分析、立法建议、举行听证、议题关联、政策关联、影响待观察、影响待核实、关系待核实、调研、数据提供。不要把动作对象写进 `action`（不写「提出H.R.6875」，写「提案」），对象放进 `content`。
-- 要素与事件列表对得上，同一主体的 `type` 与事件列表一致，不得新增素材里没有的内容。
+- 要素与事件列表对得上。实体清单 `type` 仍用 5 类，事件列表 `type` 记事件动作，不得新增素材里没有的内容。
 
 概要页 JSON 写到第六个临时文件（例如 `%TEMP%\xw03_{事件简称}_summary.json`），字段和六阶段写作模板见 `入库脚本\入库载荷说明.md` 的「概要页 JSON」：
 
 - 顶层只写 `bill`、`title`、`verdict`、`metrics`、`overview`、`relationGraph`、`alerts`；不写任务头 4 个字段。`verdict` 与事件列表的 `verdict` 保持一致。
-- `metrics` 固定 3 条：`阶段`、`风险等级`、`涉华打击面`，`risk` 只取 `info`、`mid`、`high`。
+- `metrics` 按本事件生成，至少 1 条，`label` 不重复；`risk` 只取 `info`、`mid`、`high`。
 - `overview.header` 6 个字段都写；`importance` 只取 高 / 中 / 低；`starCount` 写成「N星」。
 - `overview.paragraphs` 固定 6 段，依次为热点、源头、法案、承接、境外影响、国内影响，每段第一个 tag 的 `type`/`label` 依次是 `hotspot`/热点、`source`/源头、`bill`/法案、`carry`/承接、`overseas`/境外影响、`domestic`/国内影响。`text` 按模板写【事实】段（有推测再写【推测】）；素材里已有的人数、签名数、案号、法案号写入【事实】段。模板中的【抓手】条目写进 `grip`，没有抓手可以不写 `grip`。`highlights` 的 `type` 只取 `name`（人名/法案名）或 `risk`（风险点），没有可写空数组。
 - `overview.currentNode` 写现状、抓手和下一步观察点。材料不能证明统一指挥或直接组织关系时，把这一点写进去。
-- `relationGraph.columns` 固定 5 列：`col1` ①美国主体（节点 `type`=actor）、`col2` ②中美博弈关键词（key）、`col3` ③涉华事项/抓手（target）、`col4` ④境外影响·涉华利益（impact）、`col5` ⑤国内影响·抓手（impact）。节点 6 个字段都写；`time` 每段为 `YYYY-MM-DD`、`YYYY-MM`、`YYYY` 或「预测」，多个用 / 分隔。`legend` 对 actor、key、target、impact 各写一条。
-- `alerts` 至少 1 条：`level` 为 critical 时 `badge` 写「紧急」，warning 写「关注」，info 写「持续」或「预测」。
+- `relationGraph.columns` 固定 5 列：`col1` 节点 `type`=actor、`col2` key、`col3` target、`col4` impact、`col5` impact。表头按本事件写。节点 6 个字段都写；`time` 每段为 `YYYY-MM-DD`、`YYYY-MM`、`YYYY`、至区间或「预测」，多个用 / 分隔。`legend` 对 actor、key、target、impact 各写一条。
+- `alerts` 至少 1 条：`level` 为 critical 时 `badge` 写「紧急」或「重点」，warning 写「关注」，info 写「持续」或「预测」。
 - 节点、段落、预警与事件列表、全景图对得上，不得新增素材里没有的主体或事实。
 
 ## 步骤 5

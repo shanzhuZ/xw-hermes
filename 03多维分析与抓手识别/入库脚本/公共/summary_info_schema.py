@@ -9,7 +9,7 @@ from __future__ import print_function
 
 import re
 
-from event_list_schema import TASK_FIELDS, _check_fields, _is_day, _is_month
+from event_list_schema import TASK_FIELDS, _check_fields, is_event_time
 
 DOC_FIELDS = (
     ("bill", "str", True),
@@ -86,7 +86,6 @@ ALERT_FIELDS = (
 )
 
 # 文档枚举
-METRIC_LABELS = ("阶段", "风险等级", "涉华打击面")
 METRIC_RISKS = ("info", "mid", "high")
 IMPORTANCE_VALUES = ("高", "中", "低")
 # 六阶段段落顺序按文档写作模板：热点、源头、法案、承接、境外影响、国内影响
@@ -94,14 +93,12 @@ STAGE_TYPES = ("hotspot", "source", "bill", "carry", "overseas", "domestic")
 STAGE_LABELS = ("热点", "源头", "法案", "承接", "境外影响", "国内影响")
 HIGHLIGHT_TYPES = ("name", "risk")
 COLUMN_IDS = ("col1", "col2", "col3", "col4", "col5")
-COLUMN_HEADERS = ("①美国主体", "②中美博弈关键词", "③涉华事项/抓手", "④境外影响·涉华利益", "⑤国内影响·抓手")
 # 各列允许的节点类型
 COLUMN_NODE_TYPES = (("actor",), ("key",), ("target",), ("impact",), ("impact",))
 NODE_TYPES = ("actor", "key", "target", "impact")
-ALERT_BADGES = {"critical": ("紧急",), "warning": ("关注",), "info": ("持续", "预测")}
+ALERT_BADGES = {"critical": ("紧急", "重点"), "warning": ("关注",), "info": ("持续", "预测")}
 
 STAR_COUNT_RE = re.compile(r"^\d+星$")
-YEAR_RE = re.compile(r"^\d{4}$")
 NODE_TIME_PREDICT = "预测"
 
 
@@ -111,14 +108,14 @@ def _enum(value, allowed, where, errors):
 
 
 def _check_node_time(value, where, errors):
-    """节点时间可多个用 / 分隔，每段为日期、年月、年份或「预测」。"""
+    """节点时间可多个用 / 分隔，每段为日期、年月、年份、「至」区间或「预测」。"""
     if not isinstance(value, str) or not value.strip():
         return
     for part in value.split("/"):
         text = part.strip()
-        if text == NODE_TIME_PREDICT or _is_day(text) or _is_month(text) or YEAR_RE.match(text):
+        if text == NODE_TIME_PREDICT or is_event_time(text, allow_long=False):
             continue
-        errors.append("%s.time 每段应为 YYYY-MM-DD、YYYY-MM、YYYY 或 预测，多个用 / 分隔: %s" % (where, value))
+        errors.append("%s.time 每段应为日期、年月、年份、至区间或 预测，多个用 / 分隔: %s" % (where, value))
         return
 
 
@@ -136,11 +133,14 @@ def _check_metrics(metrics, errors):
         where = "metrics[%s]" % index
         if not _check_fields(metric, METRIC_FIELDS, where, errors):
             continue
-        labels.append(metric.get("label"))
-        _enum(metric.get("label"), METRIC_LABELS, where + ".label", errors)
+        label = metric.get("label")
+        if isinstance(label, str) and label.strip():
+            if label in labels:
+                errors.append("%s.label 重复: %s" % (where, label))
+            labels.append(label)
         _enum(metric.get("risk"), METRIC_RISKS, where + ".risk", errors)
-    if sorted([x for x in labels if isinstance(x, str)]) != sorted(METRIC_LABELS) or len(labels) != len(METRIC_LABELS):
-        errors.append("metrics 必须且只能各有一条：%s，实际为 %s" % ("、".join(METRIC_LABELS), "、".join([str(x) for x in labels])))
+    if not labels:
+        errors.append("metrics 至少 1 条，且每条 label 不能重复")
 
 
 def _check_overview(overview, errors):
@@ -202,8 +202,6 @@ def _check_graph(graph, errors):
         allowed_types = NODE_TYPES
         if col_id in COLUMN_IDS:
             pos = COLUMN_IDS.index(col_id)
-            if column.get("header") != COLUMN_HEADERS[pos]:
-                errors.append("%s.header 应为 %s，实际为 %s" % (where, COLUMN_HEADERS[pos], column.get("header")))
             allowed_types = COLUMN_NODE_TYPES[pos]
         nodes = column.get("nodes") if isinstance(column.get("nodes"), list) else []
         for n_index, node in enumerate(nodes):

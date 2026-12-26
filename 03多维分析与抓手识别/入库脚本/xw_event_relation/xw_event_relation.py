@@ -41,6 +41,7 @@ import task_stamp  # noqa: E402
 
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
 MAPPING_PATH = os.path.join(SCRIPT_DIR, "mapping.json")
+MATERIAL_ROOT = os.path.join(STAGE03_DIR, "素材")
 
 
 def load_json(path):
@@ -122,6 +123,18 @@ def doc_path(cfg, task_id):
     return "/%s/_doc/%s" % (cfg["index"], quote(task_id, safe=""))
 
 
+def material_rules(event_id):
+    """从 02 交付取方向名单；取不到时只做结构校验。"""
+    material_dir = os.path.join(MATERIAL_ROOT, event_id)
+    try:
+        from load_02 import load_delivery, inventory
+        _, data = load_delivery(material_dir)
+        return inventory(data).get("directions") or []
+    except Exception as exc:
+        print("提示：读取 02 交付失败，跳过方向名单对账：%s" % exc)
+        return []
+
+
 def ensure_mapping(cfg):
     """索引不存在则建；已存在则补齐 mapping.json 中的新字段（ES 只允许追加字段）。"""
     if not index_exists(cfg):
@@ -141,7 +154,9 @@ def ingest_relation(cfg, event_id, task_id, payload):
     for node in payload.get("nodes") or []:
         if isinstance(node, dict) and isinstance(node.get("group"), str) and node.get("group").strip():
             node["group"] = [node["group"].strip()]
-    errors, info = event_relation_schema.validate_relation_doc(payload)
+    errors, info = event_relation_schema.validate_relation_doc(
+        payload, allowed_directions=material_rules(event_id)
+    )
     if errors:
         raise RuntimeError("关系图 JSON 不合规，共 %s 处：%s" % (len(errors), "；".join(errors[:20])))
     doc = {

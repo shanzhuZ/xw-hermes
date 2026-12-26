@@ -47,7 +47,7 @@
             "type": "text",
             "fields": { "keyword": { "type": "keyword", "ignore_above": 256 } }
           },
-          "time": { "type": "date", "format": "yyyy-MM-dd" },
+          "time": { "type": "keyword" },
           "importance": { "type": "integer" },
           "tags": { "type": "keyword" },
           "elements_count": { "type": "integer" },
@@ -56,7 +56,7 @@
           "elements": {
             "type": "nested",
             "properties": {
-              "time": { "type": "date", "format": "yyyy-MM-dd||yyyy-MM" },
+              "time": { "type": "keyword" },
               "type": { "type": "keyword" },
               "name": { "type": "keyword" },
               "actor_type": { "type": "keyword" },
