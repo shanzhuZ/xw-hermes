@@ -4,7 +4,7 @@ Linux 版「应用配置」：作用与 应用配置.ps1 相同，只改本项�
 
 1. 把部署副本里技能/说明中的 Windows 路径改成 Linux 路径（D:\\AiProject\\xw-hemres → 部署根目录，%TEMP%\\ → XW03_TMP_DIR）
 2. 按 模型配置.yaml 写入 hermes-home/config.yaml，skills.external_dirs 指向本项目 技能 目录
-3. DeepSeek 官方接口时，保证 hermes-home/.env 中有 DEEPSEEK_API_KEY（不从其他 Hermes 目录借）
+3. DeepSeek 官方接口时保证 DEEPSEEK_API_KEY；OpenRouter 时保证 OPENROUTER_API_KEY（不从其他 Hermes 目录借）
 4. 按 扩搜配置.yaml 写入 Firecrawl；Windows 的 7897 代理和 .cmd 启动器不带到 Linux
 5. 写入本套网关 API（只监听 127.0.0.1，端口用 XW_GATEWAY_PORT，默认 8662，避开其他 Hermes 常用的 8642）
 6. 把 技能 目录同步到 hermes-home/skills
@@ -259,6 +259,18 @@ def ensure_deepseek_key(model):
     print("已写入当前环境的 DEEPSEEK_API_KEY")
 
 
+def ensure_openrouter_key(model):
+    if model.get("provider") != "openrouter":
+        return
+    if get_env_value("OPENROUTER_API_KEY"):
+        return
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not key:
+        raise SystemExit("未找到 OPENROUTER_API_KEY。请写入 %s，或执行前 export OPENROUTER_API_KEY=..." % ENV_PATH)
+    set_env_value("OPENROUTER_API_KEY", key, "# OpenRouter DeepSeek，仅供当前这一套 Hermes 使用。")
+    print("已写入当前环境的 OPENROUTER_API_KEY")
+
+
 def ensure_firecrawl(lines, search):
     api_url = search.get("api_url")
     api_key = search.get("api_key")
@@ -354,6 +366,7 @@ def main():
 
     model = read_simple_yaml(os.path.join(CONFIG_DIR, "模型配置.yaml"))
     ensure_deepseek_key(model)
+    ensure_openrouter_key(model)
     lines = read_lines(HERMES_CONFIG)
     lines = set_model_config(lines, model)
     lines = set_external_skill_dir(lines, SKILL_SRC)

@@ -18,8 +18,13 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 NO_PROXY = {"http": None, "https": None}
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+COMMON_DIR = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "公共"))
+if COMMON_DIR not in sys.path:
+    sys.path.insert(0, COMMON_DIR)
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
 MAPPING_PATH = os.path.join(SCRIPT_DIR, "mapping.json")
+
+import recreate_guard  # noqa: E402
 
 
 def load_json(path):
@@ -93,6 +98,7 @@ def index_exists(cfg):
 
 
 def create_index(cfg=None, recreate=False):
+    recreate_guard.require_recreate_allowed(recreate)
     cfg = cfg or load_config()
     mapping = load_json(MAPPING_PATH)
     if index_exists(cfg):

@@ -152,6 +152,9 @@ def build_prompt(event_name, task_id, search_on):
         "六份临时 JSON 一起质检 PASS 后分别入库，入库命令必须带 "
         "--task-id {task_id} 与 --payload <临时 JSON>，临时 JSON 放在 {tmp}，按下面路径写并入库：{commands}。"
         "不要编造 task_id，不要省略。"
+        "入库失败时只按报错修改 JSON 后重试 ingest。"
+        "禁止执行 create、create --recreate、删除索引或清空表。"
+        "mapping 类型冲突时停止入库，把报错留给运维，不得自行重建。"
     ).format(event=event_name, search=search_text, task_id=task_id,
              tmp=TMP_DIR, commands="；".join(commands))
 

@@ -1,6 +1,6 @@
 ﻿# 把项目配置应用到当前这一套 Hermes。
 # 1. 按 模型配置.yaml 写入 hermes-home\config.yaml
-# 2. 官方 DeepSeek 接口时，保证 hermes-home\.env 中有 DEEPSEEK_API_KEY
+# 2. 官方 DeepSeek 接口时保证 DEEPSEEK_API_KEY；OpenRouter 时保证 OPENROUTER_API_KEY
 # 3. 按 扩搜配置.yaml 把本项目独立 Firecrawl 写入这一套 Hermes
 # 4. 保证本套 Hermes 网关 API 可用，供 03 接口调用
 # 5. 按 技能同步.yaml 把项目技能同步到 hermes-home\skills
@@ -162,6 +162,27 @@ function Ensure-DeepSeekKey([string]$hermesHome, [hashtable]$model) {
     throw "未找到 DEEPSEEK_API_KEY。请先在 hermes-home\.env 中配置官方 DeepSeek 密钥。"
 }
 
+function Ensure-OpenRouterKey([string]$hermesHome, [hashtable]$model) {
+    if ($model["provider"] -ne "openrouter") { return }
+    $envPath = Join-Path $hermesHome ".env"
+    $current = Get-EnvValue $envPath "OPENROUTER_API_KEY"
+    if ($current) { return }
+    # 与 D:\hermes-hq-test 使用同一套 OpenRouter DeepSeek 密钥，只写入当前隔离环境。
+    $candidates = @(
+        "D:\hermes-hq-test\.env",
+        "D:\hermes-hq\.env"
+    )
+    foreach ($src in $candidates) {
+        $key = Get-EnvValue $src "OPENROUTER_API_KEY"
+        if ($key) {
+            Set-EnvValue $envPath "OPENROUTER_API_KEY" $key "# OpenRouter DeepSeek，仅供当前这一套 Hermes 使用。"
+            Write-Host "已写入当前环境的 OPENROUTER_API_KEY"
+            return
+        }
+    }
+    throw "未找到 OPENROUTER_API_KEY。请先在 hermes-home\.env 中配置 OpenRouter 密钥。"
+}
+
 function Set-YamlBlock([string[]]$lines, [string]$header, [string[]]$block) {
     $start = -1
     for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -298,6 +319,7 @@ if (-not $model.ContainsKey("api_key") -or $null -eq $model["api_key"]) {
     $model["api_key"] = ""
 }
 Ensure-DeepSeekKey $hermesHome $model
+Ensure-OpenRouterKey $hermesHome $model
 $skill = Read-SimpleYaml $skillFile
 $skillSrc = $skill["源目录"]
 $skillDst = $skill["目标目录"]

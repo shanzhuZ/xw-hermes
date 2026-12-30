@@ -7,7 +7,7 @@ api_url: http://127.0.0.1:3011
 api_key: proxy
 proxy_port: 3011
 mcp_command: D:/environment/node/node_cache/firecrawl-mcp.cmd
-# 本机访问外网走 7897。内网 Elasticsearch 和本机 Firecrawl 代理不走它。
+# 本机访问外网走 7897。内网 Elasticsearch、千问接口和本机 Firecrawl 代理不走它。
 http_proxy: http://127.0.0.1:7897
 https_proxy: http://127.0.0.1:7897
-no_proxy: localhost,127.0.0.1,192.168.3.226
+no_proxy: localhost,127.0.0.1,192.168.3.226,172.200.200.5

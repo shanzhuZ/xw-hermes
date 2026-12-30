@@ -38,6 +38,7 @@ for _path in (COMMON_DIR, QA_SCRIPT_DIR):
 
 import event_graph_schema  # noqa: E402
 import payload_io  # noqa: E402
+import recreate_guard  # noqa: E402
 import task_stamp  # noqa: E402
 
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
@@ -108,6 +109,7 @@ def index_exists(cfg):
 
 
 def create_index(cfg, recreate=False):
+    recreate_guard.require_recreate_allowed(recreate)
     mapping = load_json(MAPPING_PATH)
     if index_exists(cfg):
         if not recreate:
@@ -142,7 +144,10 @@ def ensure_mapping(cfg):
         create_index(cfg, recreate=False)
         return
     props = load_json(MAPPING_PATH)["mappings"]["properties"]
-    es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
+    try:
+        es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
+    except RuntimeError as exc:
+        raise recreate_guard.mapping_error(exc)
 
 
 def ingest_graph(cfg, event_id, task_id, payload):

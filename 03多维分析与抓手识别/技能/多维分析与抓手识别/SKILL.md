@@ -1,7 +1,7 @@
 ---
 name: 多维分析与抓手识别
 description: "03总入口。确认事件后完成六阶段、九方向、抓手分析，按《字段说明.docx》组装事件列表 JSON、按《数据示例全景图.docx》组装全景图 JSON、按《xw业务方向聚合.docx》组装方向聚合 JSON、按《关系图字段.docx》组装关系图 JSON、按《清单.docx》组装实体清单 JSON、按《xw概要页.docx》组装概要页 JSON，分别写入 Elasticsearch xw_event_list、xw_event_graph、xw_event_direction、xw_event_relation、xw_entity_list、xw_summary_info。不写 md、不写入库.json、不做交接04。"
-version: 3.3.0
+version: 3.3.1
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -190,5 +190,5 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_sum
 python "D:\AiProject\xw-hemres\03多维分析与抓手识别\入库脚本\xw_summary_info\xw_summary_info.py" get --task-id {task_id}
 ```
 
-六个脚本都必须打印「已入库」才算完成。入库失败时按报错改 JSON、重跑质检再入库，不得报已完成。**不要再调用** `xw_event_hermes`、`xw_stage_item`、`xw_overview_node`、`xw_alert`、`xw_element_item`、`xw_panorama` 等旧入库脚本。成功后删除临时文件。完成汇报写明：质检结果、六个索引是否已入库、阶段数与元素数、全景图节点数与关系数、方向数与要素行数、关系图节点数与边数、实体清单要素数、概要页关系图节点数与预警数；不要声称写了 md 或交接04。
+六个脚本都必须打印「已入库」才算完成。入库失败时按报错改 JSON、重跑质检再入库，不得报已完成。**禁止**执行 `create`、`create --recreate`、删除索引或清空表。mapping 类型冲突时停止入库，把报错留给运维，不得自行重建。**不要再调用** `xw_event_hermes`、`xw_stage_item`、`xw_overview_node`、`xw_alert`、`xw_element_item`、`xw_panorama` 等旧入库脚本。成功后删除临时文件。完成汇报写明：质检结果、六个索引是否已入库、阶段数与元素数、全景图节点数与关系数、方向数与要素行数、关系图节点数与边数、实体清单要素数、概要页关系图节点数与预警数；不要声称写了 md 或交接04。
 

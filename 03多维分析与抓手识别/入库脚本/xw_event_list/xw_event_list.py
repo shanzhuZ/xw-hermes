@@ -37,6 +37,7 @@ for _path in (COMMON_DIR, QA_SCRIPT_DIR):
 
 import event_list_schema  # noqa: E402
 import payload_io  # noqa: E402
+import recreate_guard  # noqa: E402
 import task_stamp  # noqa: E402
 
 CONFIG_PATH = os.path.join(SCRIPT_DIR, "es_config.yaml")
@@ -107,6 +108,7 @@ def index_exists(cfg):
 
 
 def create_index(cfg, recreate=False):
+    recreate_guard.require_recreate_allowed(recreate)
     mapping = load_json(MAPPING_PATH)
     if index_exists(cfg):
         if not recreate:
@@ -156,16 +158,21 @@ def ensure_mapping(cfg):
     # date 不能改成 keyword，区间时间和「长期」写入前必须先换成 keyword
     if stage_type and stage_type != "keyword":
         raise RuntimeError(
-            "xw_event_list 阶段 time 仍是 %s，区间时间和「长期」需要 keyword。"
-            "ES 不能把 date 直接改成 keyword，请重建该索引后再入库。" % stage_type
+            "xw_event_list 阶段 time 仍是 %s，与当前 mapping 的 keyword 不一致。"
+            "ES 不能直接改已有字段类型。已停止入库，现有数据未改动。"
+            "禁止执行 create、create --recreate 或删除索引，请把该报错交给运维处理。" % stage_type
         )
     if elem_type and elem_type != "keyword":
         raise RuntimeError(
-            "xw_event_list 元素 time 仍是 %s，区间时间和「长期」需要 keyword。"
-            "ES 不能把 date 直接改成 keyword，请重建该索引后再入库。" % elem_type
+            "xw_event_list 元素 time 仍是 %s，与当前 mapping 的 keyword 不一致。"
+            "ES 不能直接改已有字段类型。已停止入库，现有数据未改动。"
+            "禁止执行 create、create --recreate 或删除索引，请把该报错交给运维处理。" % elem_type
         )
     props = load_json(MAPPING_PATH)["mappings"]["properties"]
-    es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
+    try:
+        es_request(cfg, "PUT", "/%s/_mapping" % cfg["index"], {"properties": props}, expected=(200,))
+    except RuntimeError as exc:
+        raise recreate_guard.mapping_error(exc)
 
 
 def ingest_event(cfg, event_id, task_id, payload):

@@ -1,7 +1,7 @@
 ---
 name: xw-03-output-qa
 description: "03 事件列表、全景图、业务方向聚合、关系图、实体清单、概要页六份 JSON 质检。严格按《字段说明.docx》校验临时 JSON 的字段、类型、汇总一致性与 02 素材对账，不检查 md。"
-version: 3.2.0
+version: 3.2.1
 author: xw-hemres
 license: MIT
 platforms: [linux, macos, windows]
@@ -56,4 +56,4 @@ python "D:\AiProject\xw-hemres\03多维分析与抓手识别\技能\xw\xw-03-out
 
 ## 入库注意
 
-只调用 `入库脚本\xw_event_list\xw_event_list.py ingest {事件简称} --task-id {task_id} --payload {临时载荷路径}` 与 `入库脚本\xw_event_graph\xw_event_graph.py ingest {事件简称} --task-id {task_id} --payload {临时全景图路径}`，以及 `入库脚本\xw_event_direction\xw_event_direction.py ingest {事件简称} --task-id {task_id} --payload {临时方向聚合路径}`、`入库脚本\xw_event_relation\xw_event_relation.py ingest {事件简称} --task-id {task_id} --payload {临时关系图路径}`、`入库脚本\xw_entity_list\xw_entity_list.py ingest {事件简称} --task-id {task_id} --payload {临时实体清单路径}`、`入库脚本\xw_summary_info\xw_summary_info.py ingest {事件简称} --task-id {task_id} --payload {临时概要页路径}`。入库时会再按同一规则校验一次。本机 `python` 若缺 `yaml`，改用已装 `requests`/`PyYAML` 的 Hermes venv。入库成功后删除临时文件。
+只调用 `入库脚本\xw_event_list\xw_event_list.py ingest {事件简称} --task-id {task_id} --payload {临时载荷路径}` 与 `入库脚本\xw_event_graph\xw_event_graph.py ingest {事件简称} --task-id {task_id} --payload {临时全景图路径}`，以及 `入库脚本\xw_event_direction\xw_event_direction.py ingest {事件简称} --task-id {task_id} --payload {临时方向聚合路径}`、`入库脚本\xw_event_relation\xw_event_relation.py ingest {事件简称} --task-id {task_id} --payload {临时关系图路径}`、`入库脚本\xw_entity_list\xw_entity_list.py ingest {事件简称} --task-id {task_id} --payload {临时实体清单路径}`、`入库脚本\xw_summary_info\xw_summary_info.py ingest {事件简称} --task-id {task_id} --payload {临时概要页路径}`。入库时会再按同一规则校验一次。本机 `python` 若缺 `yaml`，改用已装 `requests`/`PyYAML` 的 Hermes venv。入库成功后删除临时文件。入库失败时只改 JSON 后重试 ingest。禁止执行 `create`、`create --recreate`、删除索引或清空表。
